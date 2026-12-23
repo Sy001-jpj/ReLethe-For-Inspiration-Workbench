@@ -1,0 +1,16 @@
+#alethe-river{
+ .version-view{display:flex;align-items:center;flex-direction:column;text-align:center;gap:12px;padding:10px 0 7px}
+ .version-view img{object-fit:contain}
+ .version-view>span{font-size:.95rem;font-weight:500;color:var(--dim)}
+ .version-view h3{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.6;font-size:1.12rem}
+ .version-view h3 svg{width:21px;height:21px;color:var(--sea)}
+ .version-view[data-status=error] h3 svg{color:light-dark(#bb6029,#ffbc6c)}
+ .version-view p{line-height:1.8;font-size:.94rem}
+ .version-view a{color:var(--sea);display:flex;align-items:center;gap:4px;text-decoration:none;font-size:.93rem}
+ .version-view a:hover{text-decoration:underline}
+ .version-view a svg{width:16px;height:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #alethe-river .version-view[data-status=busy] h3 svg{animation:relethe-check 1.3s linear infinite}
+}
+@keyframes relethe-check{to{transform:rotate(360deg)}}

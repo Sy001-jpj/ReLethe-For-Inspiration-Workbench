@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+.env
+.env.*
+node_modules/
+*.local
+*.bak
+*.zip
+*.share.json
+*.backup.json
+
+
+artifacts/
+desktop/.cache/
+__pycache__/
+*.pyc

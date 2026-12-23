@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{hash}}' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; frame-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>UI Blocks preview</title>
+<style>
+ :root{
+  --ink:#17191e;--ink-rgb:23,25,30;--ink-2:#474952;--ink-3:#777982;--ink-4:#a5a6af;--ink-5:#cbcdd4;
+  --bg:#fff;--board:#fff;--on-ink:#fff;--on-ink-rgb:255,255,255;--slab:var(--ink);--on-slab:var(--on-ink);--slab-dark:#101114;
+  --fill-slab:#fff;--fill-on:var(--ink);--fill-on-rgb:var(--ink-rgb);--card:#fff;--surface:#fff;--surface-2:#f2f3f5;--surface-3:#e8e9eb;
+  --pane:#ffffffbf;--pane-edge:#16171a15;--pane-thumb:#fff;--inlay:#10111612;--inlay-hi:#ffffffa6;
+  --elev-rgb:18,20,24;--glass-rgb:255,255,255;--shadow-rgb:24,29,34;--wash:#191a2010;--pick:#dfedff;
+  --signal:#305fda;--ember:#ff693b;--focus:#508cff;--ok:#16a370;
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font:16px var(--font-ui);color:var(--ink);color-scheme:light
+ }
+ :root[data-theme=dark]{
+  color-scheme:dark;--ink:#f3f5f7;--ink-rgb:243,245,247;--ink-2:#cbccd1;--ink-3:#989aa4;--ink-4:#71747a;--ink-5:#474950;
+  --bg:#171a1e;--board:#171a1e;--on-ink:#19191b;--on-ink-rgb:25,25,27;--pane:#24262bcc;--pane-edge:#ffffff26;
+  --pane-thumb:#656575;--inlay:#13141c3b;--inlay-hi:#ffffff24;--glass-rgb:32,35,42;--signal:#94bfff;
+  --fill-slab:#303238;--fill-on:#fff;--card:#24262b;--surface:#1c1d22;--surface-2:#34363b;--surface-3:#3b3e44
+ }
+ *{box-sizing:border-box}
+ body{margin:0}
+ button,input,select,textarea{font:inherit;color:inherit}
+ button{cursor:pointer}
+ #root{min-height:100dvh;display:grid;place-items:center;padding:20px}
+ #root>*{min-width:0}
+</style>
+</head>
+<body><div id="root"></div><script>{{bundle}}</script></body></html>

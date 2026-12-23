@@ -1,0 +1,122 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const read=name=>fs.readFileSync(path.join(__dirname,'../dist',name),'utf8');
+const src=read('app.js'),lib=vm.createContext({URL});
+vm.runInContext(read('models.js'),lib);
+const create=(db={},persist=()=>true)=>lib.createModelPool(db,persist);
+const A='https://alpha.example/v1',B='https://beta.example/v1';
+
+test('Switches shortlist model names without picking a connection or starting a request',()=>{
+ const db={},pool=create(db);
+ assert.deepEqual([...pool.ids].filter(pool.included),['claude','gemini','mistral']);
+ assert.equal(pool.current(),'local');
+ assert.equal(pool.choose('mistral'),false);
+ assert.equal(pool.toggle('custom'),false);
+ assert.equal(pool.toggle('deepseek'),true);
+ assert.equal(pool.toggle('claude'),true);
+ assert.equal(pool.connection(),null);
+ const reopened=create(JSON.parse(JSON.stringify(db)));
+ assert.deepEqual([...reopened.ids].filter(reopened.included),['gemini','mistral','deepseek']);
+ assert.equal(reopened.connection(),null);
+});
+test('Previous connections are retained and recognized without including a key in storage',()=>{
+ const db={settings:{endpoint:A,model:'my-model',anonymous:true}};
+ const pool=create(db);
+ assert.equal(pool.current(),'custom');
+ assert.equal(pool.connection().model,'my-model');
+ assert.equal(pool.toggle('custom'),true);
+ assert.equal(pool.current(),'local');
+ assert.equal(pool.toggle('custom'),true);
+ assert.equal(pool.current(),'local');
+ assert.equal(pool.choose('custom'),true);
+ assert.equal(pool.remove('custom'),true);
+ assert.equal(create(db).profile('custom'),undefined);
+ const legacy=create({settings:{endpoint:B,model:'DeepSeek-example',anonymous:false}});
+ assert(legacy.included('deepseek'));
+ assert.equal(legacy.profile('deepseek').endpoint,B);
+ assert.equal(legacy.connection(),null);
+ assert.equal(legacy.configure('deepseek',B,'DeepSeek-example'),'key');
+});
+test('Keys stay per profile and in memory only, even when the endpoint changes',()=>{
+ const db={},pool=create(db);
+ assert.equal(pool.configure('claude',A+'/','model-A','key-for-alpha'),'saved');
+ assert.equal(pool.configure('gemini',B,'model-B','key-for-beta'),'saved');
+ assert.equal(pool.connection().token,'key-for-beta');
+ assert(pool.choose('claude'));
+ assert.equal(pool.connection().token,'key-for-alpha');
+ assert.equal(pool.configure('claude',A,'another-id'),'saved');
+ assert.equal(pool.connection().token,'key-for-alpha');
+ assert.doesNotMatch(JSON.stringify(db),/key-for-|token|apiKey/i);
+ const afterReload=create(JSON.parse(JSON.stringify(db)));
+ assert.equal(afterReload.connection(),null);
+ assert.equal(afterReload.ready('gemini'),false);
+ assert.equal(afterReload.profile('claude').model,'another-id');
+ assert.equal(pool.configure('claude',B,'new-model','new-credential'),'saved');
+ assert.equal(pool.connection().token,'new-credential');
+ assert.equal(pool.remove('claude'),true);
+ assert.equal(pool.hasKey('claude'),false);
+ assert.equal(pool.connection(),null);
+ assert(pool.choose('gemini'));
+ assert.equal(pool.connection().token,'key-for-beta');
+ pool.clearKeys();
+ assert.equal(pool.connection(),null);
+});
+test('Broken endpoint or failed save leaves the selected model and previous key intact',()=>{
+ let ok=true;
+ const db={},pool=create(db,()=>ok);
+ assert.equal(pool.configure('mistral',A,'demo','example-key'),'saved');
+ for(const endpoint of ['http://insecure.example/v1','https://alpha.example/?key=xyz','https://name:pass@host.example/','https://x.example/#foo','not a url']){
+  assert.equal(pool.configure('mistral',endpoint,'demo'),'invalid');
+ }
+ ok=false;
+ assert.equal(pool.configure('mistral',B,'different','other-key'),'storage');
+ assert.equal(pool.toggle('mistral'),false);
+ assert.equal(pool.remove('mistral'),false);
+ assert.equal(pool.connection().endpoint,A);
+ assert.equal(pool.connection().token,'example-key');
+ assert.equal(pool.included('mistral'),true);
+});
+test('Generation uses one selected endpoint, never other shortlisted providers',async()=>{
+ const models=create(),calls=[];
+ const fn=src.slice(src.indexOf(' async function generate(messages){'),src.indexOf(' async function assist('));
+ const generate=vm.runInNewContext('('+fn+')',{models,AbortSignal,
+  fetch:async(url,options)=>{calls.push({url,options});return{ok:true,json:async()=>({choices:[{message:{content:'OK'}}]})}}
+ });
+ await assert.rejects(generate([]),/No active model/);
+ assert.equal(calls.length,0);
+ models.configure('gemini',A,'first','example-key');
+ models.configure('deepseek',B+'/chat/completions','second');
+ assert.equal(calls.length,0);
+ assert.equal(await generate([]),'OK');
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url,B+'/chat/completions');
+ assert.equal(calls[0].options.headers.Authorization,undefined);
+ assert.equal(JSON.parse(calls[0].options.body).model,'second');
+ models.choose('gemini');
+ await generate([]);
+ assert.equal(calls[1].url,A+'/chat/completions');
+ assert.equal(calls[1].options.headers.Authorization,'Bearer example-key');
+ assert.equal(calls[1].options.redirect,'error');
+ assert.equal(calls[1].options.credentials,'omit');
+ models.toggle('gemini');
+ await assert.rejects(generate([]),/No active model/);
+ assert.equal(calls.length,2);
+});
+test('The model chooser includes enabled entries and preserves the local option',()=>{
+ const db={},noop=()=>{},rail={};
+ const opts={db,T:zh=>zh,esc:x=>x,icon:()=>'',B:()=>'',persist:()=>true,$:sel=>sel==='.model-pool'?rail:null,paint:noop};
+ const view=lib.createRiverModels(opts);
+ view.renderRail();
+ assert.equal((rail.innerHTML.match(/role="switch"/g)||[]).length,4);
+ assert.equal((rail.innerHTML.match(/aria-checked="true"/g)||[]).length,3);
+ assert.match(view.chooser(),/本地规则/);
+ assert.doesNotMatch(view.chooser(),/DeepSeek/);
+ create(db).toggle('deepseek');
+ assert.match(view.chooser(),/DeepSeek · 待配置/);
+ assert.match(view.settings(),/model-toggle:deepseek/);
+ assert.equal(view.remote(),false);
+});
