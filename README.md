@@ -85,21 +85,6 @@ Windows 验收时，可以分别测试普通窗口、最小化和多屏状态。
 - 这个独立版本使用本地个人资料，未接入私有站点的登录服务。若要限制访问，请另行配置托管端访问控制。
 - 检测版本只需读取本站清单和已配置的公开发布信息。检测请求不携带库内文件或个人资料。应用只重新加载当前站点，不会执行 Release 附件。可选的模型连接和链接导入由用户主动使用。
 
-## 其他静态托管
-
-使用其他静态托管时，先在构建副本中运行 `node scripts/prepare-release.mjs v1.0.9`，再将整个 `dist/` 同步部署到固定地址。仅检查本站版本时可以不传仓库名。若要同时检查 GitHub 正式版，把仓库名作为第二个参数传入，例如 `node scripts/prepare-release.mjs v1.0.9 owner/repo`，并将 `owner/repo` 换成实际仓库。仅上传 GitHub 附件不会改变其他网站的页面。
-
-脚本会一起更新 `dist/version.json`、`index.html` 中的版本号和脚本、样式的版本查询参数。自建托管请确保 HTML 和版本清单能重新验证缓存，且所有应用文件按同一版本部署。若有内容安全策略，请确保可连接本站和已启用的 GitHub API。
-
-## 参考
-
-- [GitHub 正式版本查询](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-- [GitHub Pages 自定义部署工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-- [GitHub Actions 的 Release 事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
-- 字体与图标许可见 [dist/licenses.txt](dist/licenses.txt)。
-
-
-
 ## License
 
 MIT. See [LICENSE](LICENSE), [web notices](dist/licenses.txt) and [UI Blocks notices](dist/ui-licenses.txt). The desktop package includes the WebView2 notices.
