@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -183,6 +184,7 @@ namespace ReLethe
             catch { return; }
             if (req == null) return;
             if (req.type == "reset") { Place(false); return; }
+            if (req.type == "shortcut") { MakeShortcut(); return; }
             if (!ScreenLayout.IsReplyId(req.id)) return;
             if (req.type == "hide") { if (pop?.ReplyId == req.id) CloseAlert(); return; }
             if (req.type != "show") return;
@@ -198,6 +200,30 @@ namespace ReLethe
             }
             catch { CloseAlert(); Respond("fallback", req.id); }
         }
+        // Creates one desktop shortcut to this executable. Existing shortcuts are left untouched
+        // so a shortcut the user renamed, moved or deleted is never forced back.
+        private void MakeShortcut()
+        {
+            var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "ReLethe.lnk");
+            if (File.Exists(file)) { ShortcutResult("shortcut:exists"); return; }
+            try
+            {
+                var link = (IShellLinkW)new ShellLink();
+                link.SetPath(Application.ExecutablePath);
+                link.SetWorkingDirectory(AppDomain.CurrentDomain.BaseDirectory);
+                link.SetArguments(string.Empty);
+                link.SetDescription("ReLethe For Inspiration Workbench");
+                link.SetIconLocation(Application.ExecutablePath, 0);
+                ((IPersistFile)link).Save(file, true);
+                ShortcutResult(File.Exists(file) ? "shortcut:ok" : "shortcut:fail");
+            }
+            catch { ShortcutResult("shortcut:fail"); }
+        }
+        private void ShortcutResult(string result)
+        {
+            try { view.CoreWebView2?.PostWebMessageAsString(result); }
+            catch { }
+        }
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             CloseAlert();
@@ -208,5 +234,43 @@ namespace ReLethe
             logo?.Dispose();
             base.OnFormClosed(e);
         }
+    }
+
+    // build.py compiles with the raw csc and no tlbimp, so the shell link COM pieces are declared here.
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046"), ClassInterface(ClassInterfaceType.None)]
+    internal class ShellLink { }
+
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
+        IntPtr GetIDList();
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszName, int cch);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszDir, int cch);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszArgs, int cch);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszIconPath, int cch, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, uint dwReserved);
+        void Resolve(IntPtr hwnd, uint fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    [ComImport, Guid("0000010b-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IPersistFile
+    {
+        void GetClassID(out Guid pClassID);
+        [PreserveSig] int IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, uint dwMode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
     }
 }

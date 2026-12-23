@@ -109,6 +109,7 @@ function createRiverReplies({db,inView,spaceName,firstSpace,T,esc,icon,mini,B,bo
    ${toggle('enabled',title(),enabled)}</div>
    <div><span class="grow"><b>${external}</b>${help(hint)}</span>${toggle('desktop',external,enabled&&desktop(),!enabled||!canAsk)}</div>
    <div class="reply-preview">${B('reply-test',T('预览提醒','Preview alert'),'bell') }
+   ${host?B('reply-shortcut',T('创建桌面快捷方式','Create desktop shortcut'),'external-link'):''}
    ${host?B('reply-reset',T('恢复默认窗口大小','Reset window size'),'panels-top-left'):''}</div></div>`;
  }
  function refresh(){
@@ -129,6 +130,7 @@ function createRiverReplies({db,inView,spaceName,firstSpace,T,esc,icon,mini,B,bo
    dismiss();queue.unshift({id:'preview',a:log.items()[0]?.a??firstSpace()});return showNext();
   }
   if(k==='reply-reset'){if(host)send({type:'reset'});return}
+ if(k==='reply-shortcut'){if(host)send({type:'shortcut'});return}
   if(k==='reply-enabled'){
    prefs.enabled=!log.enabled();if(!prefs.enabled)clear();
   }else if(k==='reply-desktop'&&log.enabled()){
@@ -145,8 +147,15 @@ function createRiverReplies({db,inView,spaceName,firstSpace,T,esc,icon,mini,B,bo
   }else return;
   persist();refresh();(dialog.open?dialog:root).querySelector('[data-open="'+k+'"]')?.focus({preventScroll:true});
  }
+function shortcutReply(state){
+ if(state==='ok')say(T('已在桌面创建 ReLethe 快捷方式。','ReLethe shortcut created on your desktop.'));
+ else if(state==='exists')say(T('桌面已有 ReLethe 快捷方式，未覆盖。','A ReLethe shortcut already exists on the desktop.'));
+ else say(T('未能创建快捷方式，可手动把 ReLethe.exe 发送到桌面。','Could not create the shortcut. Send ReLethe.exe to the desktop manually.'));
+}
  if(host)host.addEventListener('message',e=>{
-  if(!current?.native||typeof e.data!=='string')return;
+  if(typeof e.data!=='string')return;
+  if(e.data.indexOf('shortcut:')===0){shortcutReply(e.data.slice(9));return}
+  if(!current?.native)return;
   const [act,id]=e.data.split(':');
   if(id!==current.id)return;
   if(act==='details'){dismiss();reveal(id)}

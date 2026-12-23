@@ -15,6 +15,7 @@ ReLethe is an inspiration workbench for independent creators. Whether you are bu
 
 - The window starts at up to 1280 × 820 logical pixels. It fits the available screen area and remembers your changes.
 - **Personal space → Settings → Chat notifications** lets you preview or disable alerts and reset the window size. When a reply is ready, a card appears at the lower left of the workbench display, even while the window is minimized. It shows the workspace name and keeps message text private. It closes after nine seconds unless hovered.
+- **Personal space → Settings → Chat notifications → Create desktop shortcut** writes `ReLethe.lnk` on your Desktop, pointing at the running `ReLethe.exe` with the same folder as its working directory and its own icon. The entry appears only in the desktop app, never on the web version. An existing shortcut with the same name is left untouched and only reported. ReLethe never creates the shortcut on first launch.
 - **View details** returns to the specific reply. You can also reopen it from the bell on Today. ReLethe must stay running while you wait. Closing the app ends pending work.
 - The desktop app uses its own local profile in `%LOCALAPPDATA%\ReLethe`. Browser data does not automatically sync. Export a backup before removing data or changing devices. To upgrade, close the app, extract the newer ZIP into a clean folder and launch it. Your profile is kept separately.
 
@@ -27,6 +28,7 @@ ReLethe is an inspiration workbench for independent creators. Whether you are bu
 3. 进入 **思路笔记**，点击卡片底部的下载图标，或在编辑页点击 **下载 Markdown**。编辑页会导出还没保存的修改。正文、代码和图片都在同一份文件里，部分阅读器会隐藏内嵌图片。要保留工作台里的修改，仍需点击「保存笔记」。
 4. 在编辑页底部的 **笔记下载位置 → 选择文件夹** 授权常用目录。每个仓库可以单独设置，同名下载自动加编号。选择「恢复默认」后，下载时重新询问保存位置。
 5. 打开 **个人空间 → 设置 → 对话完成提醒** 可以预览、开关弹窗或恢复默认窗口大小。回复成功后，工作台所在屏幕的左下角会显示提醒。点击「查看详情」回到对应回复，错过时可从首页铃铛找回。等待时可最小化窗口，请保持应用运行。
+6. 打开 **个人空间 → 设置 → 对话完成提醒 → 创建桌面快捷方式** 会在桌面生成 `ReLethe.lnk`，目标为当前运行的 `ReLethe.exe`，工作目录同为程序目录，图标取自程序自身。入口只在桌面版出现，网页版没有。桌面已有同名快捷方式时保持原样，只提示已存在；程序不会在首次启动时自动创建。
 
 工作台数据保存在本机的 `%LOCALAPPDATA%\ReLethe`。网页版与桌面版使用独立的数据目录。换电脑或清理数据前请先从设置导出备份。升级时退出程序，在新目录解压新版后打开。
 
