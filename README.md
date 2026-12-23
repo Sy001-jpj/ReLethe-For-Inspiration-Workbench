@@ -131,12 +131,6 @@ python desktop/build.py
 
 感谢每一位使用、反馈和提交改动的同学。
 
-## Star History
-
-> [!TIP]
-> 如果这个项目对你的创作有帮助，或者你想跟进它的后续版本，欢迎点一个 Star。
-
-[![Star History Chart](https://api.star-history.com/chart?repos=Sy001-jpj/ReLethe-For-Inspiration-Workbench&type=date&legend=top-left)](https://www.star-history.com/?repos=Sy001-jpj%2FReLethe-For-Inspiration-Workbench&type=date&legend=top-left)
 
 ## License
 
