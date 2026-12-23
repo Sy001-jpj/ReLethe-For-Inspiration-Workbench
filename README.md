@@ -1,4 +1,4 @@
-# ReLethe For Inspiration Workbench · 洄川
+# ReLethe(洄川) For Inspiration Workbench 
 
 管理零散的灵感，使其变成做得出来的作品。
 
