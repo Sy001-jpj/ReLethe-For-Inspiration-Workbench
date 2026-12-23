@@ -1,5 +1,13 @@
 # ReLethe(洄川) For Inspiration Workbench 
 
+[![Release](https://img.shields.io/github/v/release/Sy001-jpj/ReLethe-For-Inspiration-Workbench?color=2C67C5&label=release)](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases)
+[![License](https://img.shields.io/github/license/Sy001-jpj/ReLethe-For-Inspiration-Workbench?color=2C67C5)](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/blob/main/LICENSE)
+[![Publish ReLethe](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/actions/workflows/release.yml/badge.svg)](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/actions/workflows/release.yml)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-2C67C5)](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases)
+[![WebView2](https://img.shields.io/badge/runtime-WebView2-2C67C5)](https://developer.microsoft.com/microsoft-edge/webview2/)
+[![Tests](https://img.shields.io/badge/tests-Node%2022%2B-2C67C5)](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/tree/main/tests)
+[![Build](https://img.shields.io/badge/build-Python%203.9%2B-2C67C5)](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/tree/main/desktop)
+
 管理零散的灵感，使其变成做得出来的作品。
 
 ReLethe brings ideas, research, notes and next steps together in one workspace. This repository contains the web client, Windows host, build tools and tests. See the [desktop guide](desktop/README.md) for setup and usage.
