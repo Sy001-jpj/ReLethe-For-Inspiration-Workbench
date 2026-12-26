@@ -10,7 +10,7 @@
 
 管理零散的灵感，使其变成做得出来的作品。
 
-ReLethe is an open-source inspiration workbench for independent creators. Whether you are building a game, editing a video or writing a paper, it brings scattered ideas and references into one project and helps you choose what to do next. This repository contains the web client, the Windows x64 host, the build tools and the tests. See the [desktop guide](desktop/README.md) for setup and usage.
+ReLethe 是一款面向独立创作者的开源灵感工作台。无论你是在开发游戏、剪辑视频还是撰写论文，它都能将零散的想法和参考资料整合到一个项目中，并帮助你决定下一步该做什么。本仓库包含 Web 客户端、Windows x64 主机、构建工具和测试。
 
 <p align="center">
   <img src="documents/snapshots/Light.png" width="49%" alt="ReLethe 工作台 · 浅色主题">
