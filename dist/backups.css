@@ -1,0 +1,28 @@
+.vault,.vault-counts,.vault-source,.vault-record,.vault-part,.vault-row{min-width:0}
+#alethe-river .vault h3{font-size:1rem;line-height:1.5;font-weight:620;color:var(--ink);margin:0}
+.vault .hint,.vault-path,.vault-status,.vault-record span,.vault-source span,.vault-warn{font-size:.89rem;line-height:1.6;overflow-wrap:anywhere}
+#alethe-river .vault .hint{margin:5px 0 0}
+.vault-row,.vault-record{display:flex;align-items:center;justify-content:space-between;gap:15px}
+#alethe-river .vault-switch{border:0;flex:0 0 45px;height:26px;border-radius:20px;background:var(--dim);padding:3px;cursor:pointer}
+#alethe-river .vault-switch span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s ease;box-shadow:0 1px 3px #0003}
+#alethe-river .vault-switch[aria-checked=true]{background:#078878}
+#alethe-river .vault-switch[aria-checked=true] span{transform:translateX(19px)}
+.vault-part{margin-top:20px;padding-top:18px;border-top:var(--line)}
+.vault-status{color:light-dark(#087366,#69e4cc);margin-top:5px}
+.vault-status.problem{color:light-dark(#ab4516,#ffb17e)}
+.vault-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#alethe-river .vault-actions .btn{font-size:.89rem;max-width:100%;white-space:normal;min-height:39px}
+.vault-path{display:inline-block;background:var(--soft);padding:7px 12px;margin-top:8px;border-radius:10px;font-weight:500}
+.vault-source{display:grid;gap:3px;overflow-wrap:anywhere}
+.vault-source span,.vault-record span,.vault-empty{display:block;color:var(--dim)}
+.vault-counts{display:grid;grid-template-columns:1.45fr 1fr 1fr;margin:14px 0;font-variant-numeric:tabular-nums;background:var(--soft);border-radius:15px;padding:10px 15px;font-size:.9rem;line-height:1.75;text-align:right}
+.vault-counts>:nth-child(3n+1){text-align:left}
+.vault-counts>:nth-child(-n+3){color:var(--dim);border-bottom:var(--line);padding-bottom:4px;margin-bottom:4px}
+.vault-counts strong{color:light-dark(#087366,#69e4cc)}
+.vault-warn{padding:11px 14px;border-radius:12px;color:light-dark(#81470b,#f4c592);background:light-dark(#fff6e7,#423528)}
+.vault-record{padding:13px 0;border-bottom:var(--line);flex-wrap:wrap;gap:8px}
+.vault-record:last-child{border:0}
+.vault-record strong{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}
+.vault-record .vault-actions{margin:0}
+.vault-empty{text-align:center;padding:32px 12px}
+@media(max-width:480px){.vault-actions .btn{flex:1 1 100%}.vault-record .vault-actions .btn{flex:auto}.vault-record .vault-actions{width:100%}}

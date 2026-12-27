@@ -1,0 +1,205 @@
+/* Workbench controls. Keep the switch independent of chat notification toggles. */
+#alethe-river .river-size,#alethe-river .float-option{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+#alethe-river .river-size{margin-top:20px;padding-top:16px;border-top:var(--line);flex-wrap:wrap}
+#alethe-river .startup-size .hint{margin:4px 0 0;line-height:1.5;font-variant-numeric:tabular-nums}
+#alethe-river .startup-size button{flex:none;max-width:100%}
+#alethe-river .river-size .seg{flex-wrap:wrap}
+#alethe-river .river-size button{padding-inline:clamp(9px,1.1vw,16px)}
+#alethe-river .float-option .hint{margin:3px 0 0;line-height:1.55}
+#alethe-river .float-option button{display:flex;align-items:center;border-radius:20px;flex:none;width:40px;height:24px;padding:3px;background:var(--text-secondary)}
+#alethe-river .float-option button span{width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 4px #0003}
+#alethe-river .float-option [aria-checked=true]{background:var(--sea)}
+#alethe-river .float-option [aria-checked=true] span{margin-left:auto}
+#alethe-river .float-fold button{margin-top:13px}
+
+/* In a browser the dedicated Minimize action folds only this tab. */
+html[data-river-folded],html[data-river-folded] body{overflow:hidden}
+html[data-river-folded] #alethe-river{visibility:hidden;pointer-events:none}
+html[data-river-folded] body{background:radial-gradient(ellipse at 76% 82%,#daf2ee,transparent 68%),#f5f9f9}
+html[data-river-folded][data-theme=dark] body{background:radial-gradient(ellipse at 76% 82%,#193735,transparent 68%),#161d1f}
+#river-return{
+ position:fixed;top:18px;left:18px;display:flex;align-items:center;gap:9px;cursor:pointer;
+ font:500 14px/1.5 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+ padding:9px 16px;border-radius:30px;background:#fff;color:#125956;border:1px solid #cfe5e2;
+}
+html[data-theme=dark] #river-return{background:#233834;color:#b8eee3;border-color:#35514e}
+#river-return:hover{box-shadow:0 2px 10px #0759521a}
+
+/* The same controls also run inside a separate, clipped Windows WebView. */
+html[data-capture-window],html[data-capture-window] body{margin:0;height:100%;overflow:hidden}
+#river-capture{
+ --text:#112d2d;--muted:#586d6f;--rule:#dce9e8;--soft:#eef7f5;--action:#126e65;--on-action:white;
+ --error:#ac3833;--panel:linear-gradient(155deg,#e1f7f3 0%,#f4fbfa 24%,white 53%);
+ position:fixed;z-index:980;color:var(--text);color-scheme:light;line-height:1.5;
+ font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+ text-align:left;isolation:isolate;
+}
+#river-capture[data-theme=dark]{
+ --text:#edf9f8;--muted:#adc2c3;--rule:#374747;--soft:#293d3e;--action:#8bdfcf;--on-action:#0d302d;
+ --error:#ffaca8;--panel:linear-gradient(150deg,#193e3d,#1d282a 46%,#1c2225);color-scheme:dark;
+}
+#river-capture,#river-capture *{box-sizing:border-box}
+#river-capture[hidden],#river-capture [hidden]{display:none!important}
+#river-capture.floating-page{
+ width:min(56px,100vw,100dvh);height:min(56px,100vw,100dvh);border-radius:50%;
+}
+#river-capture.floating-page[data-open]{
+ width:min(448px,calc(100vw - 20px));height:min(320px,calc(100dvh - 20px));
+ border-radius:22px;box-shadow:0 20px 52px #052e3221,0 3px 11px #052e3214;
+}
+#river-capture.floating-native{inset:0}
+#river-capture[data-open],#river-capture[data-peek]{container:river-widget / size}
+#river-capture.floating-native{ text-size-adjust:100%;-webkit-text-size-adjust:100% }
+#river-capture :is(button,textarea,select){font:inherit;color:inherit;letter-spacing:normal;border:none;background:none;margin:0;padding:0}
+#river-capture :is(button,select){cursor:pointer}
+#river-capture button:focus-visible,#river-capture label:focus-within{outline:2px solid var(--action);outline-offset:1px}
+#river-capture button{display:grid;place-items:center}
+#river-capture img,#river-capture svg{pointer-events:none;user-select:none;flex:none}
+#river-capture .float-ball{
+ position:relative;width:100%;height:100%;border-radius:50%;touch-action:none;user-select:none;cursor:grab;
+ background:radial-gradient(ellipse at 27% 9%,#8ce9df 0%,#36cdc4 27%,#0aafa9 57%,#00827f 100%);
+ box-shadow:inset 0 0 0 1px #07504f2b,inset 0 2px 3px #e1fffaad,inset 0 -4px 10px #00524e3b,0 5px 16px #044b4930,0 1px 4px #044b491c;
+}
+#river-capture .float-ball:hover{filter:brightness(1.04)}
+#river-capture .float-ball:focus-visible{outline:2px solid white;outline-offset:-4px}
+#river-capture .float-ball img{width:67%;height:67%;object-fit:contain;filter:drop-shadow(0 2px 2px #01585438)}
+#river-capture .float-ball[data-draft]::after{
+ content:"";position:absolute;right:15%;top:11%;width:9px;height:9px;border-radius:50%;
+ background:#ffdc82;border:1.5px solid white;
+}
+#river-capture #float-card{
+ width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+ border:1px solid var(--rule);border-radius:22px;
+ padding:14px 18px 16px;background:var(--panel);overscroll-behavior:contain;min-width:0;grid-template-columns:minmax(0,1fr);
+}
+#river-capture :is(header,footer,.float-grip,.float-target,.float-save,.float-info){display:flex;align-items:center;gap:8px}
+#river-capture header{flex:none;gap:4px;height:36px;user-select:none}
+#river-capture .float-grip{flex:1;min-width:0;touch-action:none;height:100%;cursor:grab}
+#river-capture :is(.float-grip,.float-ball):active{cursor:grabbing}
+#river-capture .float-grip img{width:28px;height:22px;object-fit:contain}
+#river-capture .float-grip strong{font-size:16px;font-weight:650;white-space:nowrap}
+#river-capture .float-grip span{width:19px;height:12px;background:radial-gradient(circle,var(--muted) 1px,transparent 1.5px) 0 0/6px 6px;opacity:.47}
+#river-capture header button{width:30px;height:30px;border-radius:10px;color:var(--muted)}
+#river-capture header button:hover{color:var(--text);background:var(--rule)}
+#river-capture .float-main svg{width:16px;height:16px}
+#river-capture textarea{
+ min-height:0;min-width:0;width:100%;resize:none;outline:none;overflow:auto;scrollbar-width:thin;
+ font-size:16px;line-height:1.6;padding:0 3px;margin:14px 0 6px;caret-color:var(--action);
+}
+#river-capture[data-size="0"] textarea{font-size:15px}
+#river-capture[data-size="2"] textarea{font-size:18px}
+#river-capture textarea::placeholder{color:var(--muted);opacity:1}
+#river-capture .float-info{justify-content:space-between;font-size:12px;color:var(--muted);padding:0 3px 9px;flex:none}
+#river-capture .float-info span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#river-capture .float-info span[data-error]{color:var(--error)}
+#river-capture .float-info small{flex:none;font-size:inherit;font-variant-numeric:tabular-nums}
+#river-capture footer{border-top:1px solid var(--rule);padding-top:12px;justify-content:space-between;flex:none}
+#river-capture .float-target{
+ position:relative;min-width:0;gap:6px;max-width:calc(100% - 100px);height:38px;border-radius:18px;
+ background:var(--soft);padding:0 11px;color:var(--action);font-weight:500;
+}
+#river-capture .float-target span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#river-capture .float-target svg{width:16px}
+#river-capture .float-target select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#river-capture .float-target option{background:Canvas;color:CanvasText}
+#river-capture button.float-save{
+ display:flex;flex:none;gap:6px;align-items:center;justify-content:center;background:var(--action);
+ color:var(--on-action);font-weight:600;height:38px;min-width:92px;border-radius:18px;padding:0 14px;
+}
+#river-capture button.float-save:disabled{opacity:.64;cursor:default}
+#river-capture button.float-save:enabled:hover{box-shadow:0 0 0 3px var(--rule)}
+@media(prefers-reduced-motion:no-preference){
+ #river-capture.floating-page section{animation:river-open .14s ease-out}
+ @keyframes river-open{from{opacity:.5;transform:translateY(3px)}}
+}
+
+/* The ball retains its full circular hit target in both closed and action states. */
+#river-capture[data-peek]{
+ display:flex;align-items:center;flex-direction:row-reverse;gap:12px;
+ border-radius:0;--jot-ink:#114f50;--jot-border:#acded9;--jot-base:#ffffff;--jot-end:#edfbfa;
+}
+#river-capture[data-peek][data-reverse]{flex-direction:row}
+#river-capture[data-peek][data-theme=dark]{
+ --jot-ink:#c4f7ef;--jot-border:#407574;--jot-base:#213638;--jot-end:#183f40;
+}
+#river-capture[data-peek] .float-ball{height:100%;width:auto;aspect-ratio:1;flex:none}
+#river-capture .float-strip{
+ flex:1;min-width:0;display:flex;align-items:center;height:100%;
+}
+#river-capture button.float-jot{
+ display:flex;gap:9px;justify-content:center;align-items:center;width:100%;height:min(56px,100%);
+ border:1px solid var(--jot-border);border-radius:50px;
+ background:linear-gradient(115deg,var(--jot-base),var(--jot-end));color:var(--jot-ink);
+ box-shadow:0 4px 16px #003b4017,0 1px 3px #134c4d12,inset 0 0 0 1px #fff2;
+ font-size:16px;font-weight:600;white-space:nowrap;padding-inline:14px;
+}
+#river-capture .float-jot svg{width:20px;height:20px;stroke-width:1.85;color:var(--action)}
+#river-capture .float-jot:is(:hover,:focus-visible){background:var(--jot-end);border-color:var(--action)}
+#river-capture .float-jot:focus-visible{outline-offset:-4px}
+#river-capture .float-jot:active{box-shadow:inset 0 1px 4px #12766d25}
+@media(prefers-reduced-motion:no-preference){
+ #river-capture.floating-page .float-strip{--slide:7px;animation:river-action .16s ease-out}
+ #river-capture.floating-page[data-reverse] .float-strip{--slide:-7px}
+ @keyframes river-action{from{opacity:0;transform:translateX(var(--slide))}}
+}
+/* Compact the chrome first. The editor keeps a dedicated footer at
+   every size and only the multi-line text area needs to scroll. */
+@container river-widget (max-width:290px){
+ #river-capture button.float-jot{gap:7px;font-size:15px;padding-inline:10px}
+ #river-capture #float-card{padding-inline:12px}
+ #river-capture .float-grip span{display:none}
+ #river-capture .float-grip strong{font-size:15px}
+ #river-capture .float-target{gap:4px;padding-inline:9px;max-width:calc(100% - 86px)}
+ #river-capture button.float-save{min-width:78px;padding-inline:10px}
+}
+@container river-widget (max-width:249px){
+ #river-capture button.float-jot{font-size:14px;gap:0;white-space:normal;line-height:1.2}
+ #river-capture .float-jot svg,#river-capture .float-grip img,#river-capture .float-target svg:first-child{display:none}
+ #river-capture .float-info{gap:3px;font-size:11px}
+ #river-capture .float-target{padding-inline:7px}
+}
+@container river-widget (max-height:265px){
+ #river-capture #float-card{padding-block:9px 12px}
+ #river-capture header{height:30px}
+ #river-capture textarea{margin:7px 0 3px}
+ #river-capture footer{padding-top:8px}
+ #river-capture .float-info{padding-bottom:6px}
+ #river-capture .float-target,#river-capture button.float-save{height:34px}
+}
+@container river-widget (max-height:205px){
+ #river-capture #float-card{padding-block:6px 9px}
+ #river-capture header{height:28px}
+ #river-capture textarea{margin:3px 0;line-height:1.35}
+ #river-capture footer{padding-top:4px}
+ #river-capture .float-info{padding-bottom:2px}
+ #river-capture .float-target,#river-capture button.float-save{height:30px}
+}
+
+/* The menu and the boat occupy two separate hit regions on Windows. */
+#river-capture[data-menu]{border-radius:0}
+#river-capture[data-menu] .float-ball{
+ position:absolute;top:var(--ball-y,0px);right:0;width:56px;height:56px;
+}
+#river-capture[data-menu][data-reverse] .float-ball{left:0;right:auto}
+#river-capture #float-menu{
+ position:absolute;inset:0 68px 0 0;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:2px;
+ border:1px solid var(--rule);border-radius:18px;background:var(--panel);outline:none;
+ box-shadow:0 4px 22px #092f301a,0 2px 5px #063c3c12;padding:8px;
+}
+#river-capture[data-reverse] #float-menu{left:68px;right:0}
+#river-capture #float-menu button{
+ display:flex;justify-content:flex-start;align-items:center;gap:13px;position:relative;
+ font-size:15px;line-height:1.3;font-weight:500;border-radius:11px;padding-inline:14px;
+}
+#river-capture #float-menu button svg{color:var(--action);stroke-width:1.8}
+#river-capture #float-menu button:is(:hover,:focus-visible){background:var(--soft);color:var(--action)}
+#river-capture #float-menu button:last-child::before{
+ content:"";height:1px;position:absolute;top:-2px;left:12px;right:12px;background:var(--rule);
+}
+#river-capture #float-menu button:last-child,#river-capture #float-menu button:last-child svg{color:var(--error)}
+#river-capture #float-menu button:last-child:is(:hover,:focus-visible){background:#d6505015}
+@media(prefers-reduced-motion:no-preference){
+ #river-capture.floating-page #float-menu{animation:river-open .12s ease-out}
+}

@@ -15,10 +15,6 @@ jobs:
   build:
     if: github.event.release.prerelease == false
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,8 +26,6 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: node scripts/prepare-release.mjs "$RELEASE_TAG" "$GITHUB_REPOSITORY"
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

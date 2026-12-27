@@ -25,6 +25,7 @@
  const urlOf=s=>{try{const u=new URL(s);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password)return u.href}catch{}return ''};
  const mk=(a,title,data={})=>({id:ids(),a,title,summary:'',body:'',tags:[],scores:[5,5,5],created:now(),published:false,star:false,records:[],links:[],...data});
  let current='today',prev=current,tab=0,filter=0,sample=0,stored=true,timer,dirty=false,editing='',rows=[],db,priorFocus;
+ let backups;
  const pendingChat=new Set();
  // Migrate the v1 records by their original indices. Never overwrite the old store.
  function upgrade(old){
@@ -96,7 +97,16 @@
  const empty=(txt,g='lightbulb',extra='')=>`<div class="empty">${icon(g)}<p>${esc(txt)}</p>${extra}</div>`;
  const box=(l,html,g='',extra='')=>`<section class="sheet">${l?`<div class="sheet-head"><h2>${g?icon(g):''}${esc(l)}</h2>${extra}</div>`:''}${html}</section>`;
  const ext=url=>urlOf(url)?`<a class="btn" href="${esc(urlOf(url))}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname)}${icon('arrow-up-right')}</a>`:'';
- function persist(){try{localStorage.setItem(key,JSON.stringify(db));stored=true}catch{stored=false}return stored}
+ function persist(){
+  try{
+   const prior=localStorage.getItem(key);
+   if(backups&&!backups.maySave(prior))return false;
+   const raw=JSON.stringify(db);
+   if(prior!==raw){localStorage.setItem(key,raw);backups?.changed()}
+   stored=true;
+  }catch{stored=false}
+  return stored;
+ }
  function say(msg){
   clearTimeout(timer);const t=dialog.open?$('.alert'):toast;
   t.textContent=stored?msg:T('浏览器存储不足或不可用，请先导出备份。','Storage unavailable. Export a backup.');t.hidden=false;
@@ -144,9 +154,11 @@
   return {hide,place,visible:()=>!tip.hidden};
  })();
  function nav(){
+  floating.sync();
   labelSplitter();syncFold();
   const item=([k,g,l,n])=>`<button type="button" class="ar-nav" data-open="${k}" title="${esc(l)}" aria-label="${esc(l)}" ${current===k?'aria-current="page"':''}>${icon(g)}<span>${esc(l)}</span>${n==null?'':`<span class="ar-count">${n}</span>`}</button>`;
-  $('.ar-tabs').innerHTML=item(['today','house',T('今天','Today')])+item(['assets','folder-closed',T('素材库','Materials')])+item(['blocks','blocks','UI Blocks']);
+  $('.ar-tabs').innerHTML=item(['today','house',T('今天','Today')])+item(['assets','folder-closed',T('素材库','Materials')])+item(['blocks','blocks','UI Blocks'])+
+   item(['saved','bookmark',T('收藏','Favorites')]);
   closePopup();
   const spaces=listSpaces(),pinned=spaces.filter(({s})=>s.pinnedAt),others=spaces.filter(({s})=>!s.pinnedAt);
   $('#pin-title').textContent=T('置顶','Pinned');
@@ -169,9 +181,6 @@
   ].map(([k,g,l,n])=>`<button type="button" class="tool-link" data-open="${k}" aria-label="${esc(l)}" ${current===k?'aria-current="page"':''} ${n==null?'':'data-count="'+n+'" aria-description="'+n+'"'}>${icon(g)}<span>${esc(l)}</span></button>`).join('');
   if(focusedTool) $('.more-nav .tool-link[data-open="'+focusedTool+'"]')?.focus({preventScroll:true});
   renderIdentity();
-  const bookmark=$('.ar-identity [data-open="saved"]');
-  bookmark.setAttribute('aria-pressed',current==='saved');
-  bookmark.setAttribute('aria-label',bookmark.title=T('打开我的收藏','Open favorites'));
   search.placeholder=T('搜索','Search');capture.placeholder=T('随手记下一个灵感，或粘贴链接…','Capture an idea or paste a link…');
   $('.attach span').textContent=T('选择文件','Select files');
   const dest=$('.dest select');dest.innerHTML=opts([[-1,spaceName(-1)],...spaceOpts()],dest.value||-1);$('.dest span').textContent=spaceName(+dest.value);
@@ -311,7 +320,7 @@
   capture.setAttribute('aria-label',T('添加灵感','Capture an idea'));
   $('.dest select').setAttribute('aria-label',T('保存位置','Save to'));
   $('.ar-send').setAttribute('aria-label',T('保存灵感','Save idea'));
-  $('.home-more [data-open=saved] span').textContent=T('我的收藏','Favorites');
+  $('.home-more [data-open=saved] span').textContent=T('收藏','Favorites');
   $('.home-more [data-open=all] span').textContent=T('全部项目','All projects');
  }
  function renderHome(){
@@ -387,6 +396,7 @@
   if(!dialog.open)return;
   if(!force&&dialog.querySelector('form[data-busy]'))return false;
   if(dirty&&!force&&!confirm(T('放弃尚未保存的修改？','Discard unsaved changes?')))return false;
+  if(dialog.querySelector('[data-mode=vault-restore]'))backups.cancel();
   if(dialog.querySelector('[data-mode=version]'))versions.cancel();
   if(dialog.querySelector('[data-mode^="ub-"]'))blocks.dispose();
   dialog.querySelector('form')?.pictures?.dispose();
@@ -429,10 +439,10 @@
   return [...counts.values()].sort((a,b)=>b.n-a.n);
  }
 
- // Idea and shared library editors stage tag selections until save.
+ // Ideas, shared libraries and saved resources share one tag palette.
  let pickerDraft;
  function startTags(x){
-  const options=uniqueTags([...x.tags,...tagCounts([...active(),...db.savedLibraries]).map(t=>t.name),...(db.tagLibrary||[]).map(t=>t.name)]);
+  const options=uniqueTags([...x.tags,...tagCounts([...active(),...db.savedLibraries,...(db.resources||[])]).map(t=>t.name),...(db.tagLibrary||[]).map(t=>t.name)]);
   pickerDraft={options,selected:uniqueTags(x.tags),changes:new Map(),touched:false,editKey:'',tone:tones[options.size%tones.length][0]};
  }
  const draftColor=k=>pickerDraft.changes.get(k)||colorFor(k);
@@ -968,22 +978,25 @@
  function openHelp(key){
   const privacy=key==='privacy';
   const sections=privacy?[
-   [T('个人信息','Your profile'),T('你在「个人空间」填写的昵称和账户名仅用于当前浏览器内的显示。','Your nickname and ReLethe account name are for display in this browser.')],
-   [T('本机存储','Local storage'),T('想法、草稿、对话、设置和归档副本保存在当前浏览器。洄川可以记住你选择的文件夹，按授权读取素材、写入图片或导出笔记。','Ideas, drafts, chats, settings and archived copies stay in this browser. ReLethe can remember folders you choose and use your permission to read materials, write images or export notes.')],
+   [T('个人信息','Your profile'),T('你在「个人空间」填写的昵称和账户名仅用于本机显示。','Your nickname and ReLethe account name are for local display.')],
+   [T('本机存储','Local storage'),T('想法、草稿、对话、设置和归档副本保存在本机。桌面版的数据目录可在设置中查看。洄川可以记住你选择的文件夹，按授权读取素材、写入图片或导出笔记。','Ideas, drafts, chats, settings and archived copies stay on this device. See Settings for the desktop data folder. ReLethe can remember folders you choose and use your permission to read materials, write images or export notes.')],
    [T('链接与模型服务','Links and models'),T('导入链接时，浏览器可能访问原网页。默认使用本地规则。接入模型后，发起对话或生成内容会将相关想法、提示词或近期对话发送给你选择的服务商。API 密钥仅在本页使用，不写入备份。','Importing a link may contact its website. Local rules are the default. When you connect a model and start a chat or generate content, the selected provider receives relevant ideas, prompts or recent messages. API keys stay in page memory and are excluded from backups.')],
-   [T('正文图片','Card images'),T('正文图片保存在本机浏览器。为仓库选择图片文件夹后，保存卡片时会把图片写入该文件夹。移除图片不会删除磁盘文件。','Images stay in this browser. If you select a folder, saving a card also writes copies to it. Removing images does not delete disk files.')],
-   [T('组件与笔记代码','Components and code'),T('UI Blocks 的组件源码保存在当前浏览器，并会包含在数据备份中。只预览你信任的代码。笔记中的代码块只保存和展示文本。','UI Blocks stores your source files in this browser and includes them in data backups. Only preview code you trust. Code blocks in notes are saved and displayed as text.')],
+   [T('正文图片','Card images'),T('正文图片保存在本机。为仓库选择图片文件夹后，保存卡片时会把图片写入该文件夹。移除图片不会删除磁盘文件。','Images stay on this device. If you select a folder, saving a card also writes copies to it. Removing images does not delete disk files.')],
+   [T('组件与笔记代码','Components and code'),T('UI Blocks 的组件源码保存在本机，并会包含在数据备份中。只预览你信任的代码。笔记中的代码块只保存和展示文本。','UI Blocks stores your source files on this device and includes them in data backups. Only preview code you trust. Code blocks in notes are saved and displayed as text.')],
    [T('版本检测','Version checks'),T('点击「检测新版本」会读取本站的版本信息。配置了 GitHub 发布仓库时，还会访问 GitHub 查询版本号。文献、个人资料和库内内容不会随检测请求发送。','Checking for updates reads the site manifest and, if configured, the public GitHub release. Your references, profile and library data are not sent with the check.')],
-   [T('备份与清除','Backup and removal'),T('要清除本机记录，请先在「个人空间」的「设置」中导出数据备份，再使用浏览器清除此站点的数据。请妥善保管备份文件。','To remove it, export a backup from Personal space → Settings first, then clear site data in the browser. Keep backup files private.')]
+   [T('备份与清除','Backup and removal'),T('默认开启自动备份，恢复前另存副本。桌面版保存在数据目录的 Backups 文件夹内，网页版保存在当前浏览器。备份是含私人内容的明文 JSON。清除浏览器数据前请先导出，分享项目时请排除数据目录和备份。','Backups are on by default. A separate copy is saved before each restore. Desktop saves in Backups, web saves in the browser. Export before clearing site data. These plain JSON files contain private data. Keep backups and profiles out of shared projects.')]
   ]:[
    [T('个人空间','Personal space'),T('点击侧栏底部的头像，即可修改个人资料、检测新版本或查看帮助。','Select your avatar in the sidebar to edit your profile, check for updates or view help.')],
    [T('自定义可用时间','Custom time'),T('在首页右上角选择「自定义」，输入分钟数。洄川会根据可用时间推荐下一步。','Choose Custom on the home page and enter the minutes you have. Suggestions adapt to your available time.')],
    [T('侧栏与仓库','Sidebar and workspaces'),T('点击 ReLethe 旁的箭头折叠侧栏，再点纸船下方的箭头展开。拖动侧栏边缘调整宽度，双击恢复默认。点击仓库旁的「…」，可以置顶、编辑、打开文件夹或移除项目。','Use the arrow next to ReLethe to collapse the sidebar and the one below the boat to expand it. Drag its edge to resize or double-click to reset it. Use the workspace menu to pin, edit, open a folder or remove a project.')]
   ];
   const list=items=>items.map(([h,p])=>'<section><h3>'+esc(h)+'</h3><p>'+esc(p)+'</p></section>').join('');
-  const currentDate='<time datetime="2026-12-22">'+T('2026 年 12 月 22 日','December 22, 2026')+'</time>';
+  const currentDate='<time datetime="2026-12-27">'+T('2026 年 12 月 27 日','December 27, 2026')+'</time>';
   const date=privacy?T('更新于 ','Updated ')+currentDate:'<time datetime="2026-12-20">'+T('2026 年 12 月 20 日','December 20, 2026')+'</time>';
   const release=currentDate+list([
+   [T('自动备份与恢复','Backup and restore'),T('在「个人空间 → 设置 → 数据存储与备份」导入旧版 JSON 或选择历史备份，即可恢复完整工作台。确认前可对比数量，恢复前自动保留当前副本。','Restore the full workbench from a JSON file or the backup history in Settings. Review counts before confirming. A copy of the current desk is saved first.')],
+   [T('桌面版数据目录','Desktop data folder'),T('优先在 D 盘创建 ReLetheData。你可以在设置中查看或更改目录，重启后生效。','Desktop prefers ReLetheData on drive D. View or change the folder in Settings. Changes take effect on restart.')]
+  ])+'<time datetime="2026-12-22">'+T('2026 年 12 月 22 日','December 22, 2026')+'</time>'+list([
    [T('对话完成提醒','Chat notifications'),T('回复完成后，在左下角点击「查看详情」回到这条回复。可在设置里预览或关闭提醒。','Select View details in the lower-left alert to return to the reply. Preview or turn off alerts in Settings.')],
    [T('下载笔记','Download notes'),T('在笔记卡片或编辑页下载单篇 Markdown，正文、图片和代码会一起保存。可在编辑页底部为当前仓库设置下载目录。','Download a Markdown file from a note card or the editor, including images and code. Set a download folder for each workspace at the bottom of the editor.')],
    ['UI Blocks',T('从素材库下方进入 UI Blocks。可粘贴或导入组件，预览交互效果，下载源码，或导出整个组件库。','Open UI Blocks below Materials. Paste or import a component, try it out, download its source or export the whole library.')],
@@ -1394,9 +1407,9 @@
  let conn;
  async function fileTx(mode,fn){
   conn??=new Promise((resolve,reject)=>{
-   const req=indexedDB.open('alethe-files',1);
+   const req=indexedDB.open(riverFileDb(db.storageGeneration),1);
    req.onupgradeneeded=()=>req.result.createObjectStore('copies');
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+   req.onsuccess=()=>{req.result.onversionchange=()=>req.result.close();resolve(req.result)};req.onerror=()=>reject(req.error);
   });
   const storage=await conn;
   return new Promise((resolve,reject)=>{
@@ -1663,11 +1676,11 @@
  const models=createRiverModels({db,T,esc,icon,$,B,field,val,submit,cancel,modal,dialog,close,persist,say,paint});
  const remote=models.remote,provider=models.provider;
  function settingsPage(){
-  return title(T('设置','Settings'))+box(T('界面语言','Interface language'),segment('lang',['English','中文'],db.lang==='en'?0:1)+widthSettings(),'languages')+
+  return title(T('设置','Settings'))+box(T('界面语言','Interface language'),segment('lang',['English','中文'],db.lang==='en'?0:1)+floating.display()+widthSettings(),'languages')+
+   floating.settings()+
    replies.settings()+
    box(T('模型设置','Model settings'),models.settings(),'sparkles')+
-   box(T('数据目录','Data storage'),help(T('内容保存在当前浏览器中。数据备份包含想法、正文图片、索引、对话、评估记录、组件源码和归档副本。清除浏览器数据前请先导出。','Data stays in this browser. Export a backup including UI Blocks, records and file copies before clearing browser storage.'))+
-    `<div class="inline extra">${B('storage',T('查看数据目录','View storage'),'database')}${B('backup',T('导出数据备份','Export backup'),'download')}${B('markdown',T('导出全部想法 Markdown','Export ideas as Markdown'),'file-text')}</div>`,'hard-drive')+
+   backups.html()+
    '<div class="product-signature"><img src="./relethe-boat.webp" alt="" width="46" height="31"><div><strong>'+esc(document.title)+'</strong><p>'+T('让流入忘川的灵感逆流而归。','Let ideas drift back from the river of forgetfulness.')+'</p></div></div>';
  }
  function download(blob,name){
@@ -1682,14 +1695,11 @@
   const file=pending??await getFile(id);
   return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
  }
- async function backup(button){
-  button.disabled=true;
-  try{
-   const data=structuredClone(db),blobs={};
-   if(data.uiBlocks.length)data.uiBlockSources=await blocks.snapshot(data.uiBlocks);
-   for(const x of [...data.files.filter(x=>x.blob),...allPhotos(data)])blobs[x.id]=await photoDataURL(x.id);
-   download(new Blob([JSON.stringify({...data,blobs},null,2)],{type:'application/json'}),'ReLethe-'+iso()+'.json');
-  }catch{say(T('无法打包完整备份，请检查归档副本或可用内存。','Backup failed. Check file copies or available memory.'))}finally{button.disabled=false}
+ async function makeSnapshot(){
+  const data=structuredClone(db),blobs=Object.create(null);
+  if(data.uiBlocks.length)data.uiBlockSources=await blocks.snapshot(data.uiBlocks);
+  for(const x of [...data.files.filter(x=>x.blob),...allPhotos(data)])blobs[x.id]=await photoDataURL(x.id);
+  return riverArchive.encode({...data,blobs});
  }
  async function markdown(){
   try{
@@ -1710,7 +1720,7 @@
   const total=[...db.files,...allPhotos(),...db.uiBlocks].reduce((s,x)=>s+(x.size||0),0);
   modal(T('数据目录','Data storage'),'info',box('localStorage',help(T('工作台、想法、笔记、对话与索引','Workspaces, ideas, notes, chats and links')+' · '+size(new Blob([JSON.stringify(db)]).size)),'database')+
    box(T('本地文件 · IndexedDB','Local files · IndexedDB'),help(T('文件副本（含回收站与 UI Blocks）','Files including trash and UI Blocks')+' · '+size(total)),'hard-drive')+
-   help(T('浏览器负责管理数据目录。如需在电脑上查看，请导出备份或下载归档副本。','Export a backup or download copies to view them outside the browser.')),B('close',T('关闭','Close')));
+   help(T('此处统计工作台正文与本地副本，不含备份历史。','Includes workbench records and local copies. Backup history is counted separately.')),B('close',T('关闭','Close')));
  }
  const assistLabels=()=>({outline:T('大纲','Outline'),tutorial:T('教程','Tutorial')});
  const output=(k,v)=>`<section class="sheet" id="out-${k}"><div class="sheet-head"><h3>${icon('sparkles')}${assistLabels()[k]}</h3>${mini('copy:'+k,T('复制','Copy'),'copy')}</div><p class="read" data-result="${k}">${esc(v)}</p></section>`;
@@ -1803,8 +1813,16 @@
 
  const bell=$('#reminder-bell'),remindersBox=$('#reminders');
  const replies=createRiverReplies({db,inView,spaceName,firstSpace:()=>listSpaces()[0]?.i??-1,T,esc,icon,mini,B,box,help,modal,dialog,close,paint,persist,say,openNotice,root});
+ const floating=createRiverFloating({T,box,help,B,segment,say,spaceName,listSpaces,storeCapture,refreshCapture,
+  openSettings(){
+   go('settings');
+   const toggle=root.querySelector('[data-open="floating-toggle"]');
+   toggle?.scrollIntoView({block:'nearest'});toggle?.focus({preventScroll:true});
+  },
+  exitCapture:()=>go('today')
+ });
  function setTheme(mode){
-  riverTheme.apply(mode);
+  riverTheme.apply(mode);floating.sync();
   try{localStorage.setItem(riverTheme.key,mode)}catch{say(T('外观仅在本次打开时生效。','Theme applied for this session.'))}
   refreshTools();
  }
@@ -1902,13 +1920,14 @@
   colors.forEach((color,key)=>tagColors.set(key,color));
   return false;
  }
- const favorites=createRiverFavorites({
-  db,active,dialog,$,T,esc,iso,ids,icon,B,primary,mini,field,memo,val,cancel,submit,
-  modal,close,render,persist,say,download,urlOf,title,segment,empty,help,cards,tagKey,tagChip,tagCounts,colorFor,
-  startTags,tagHead,tagPreview,selectedTags:()=>[...pickerDraft.selected.values()],saveWithTags
- });
  const blocks=createRiverBlocks({db,root,dialog,$,T,esc,ids,icon,B,primary,mini,field,opts,segment,title,submit,cancel,
   modal,close,paint,render,say,dirty:()=>{dirty=true},download,iso,fileTx,persist});
+ const favorites=createRiverFavorites({db,active,spaceName,download,iso,pub,segment,$,dialog,T,icon,B,primary,mini,esc,title,empty,box,help,
+  field,memo,pick,val,cancel,submit,modal,
+  close,render,paint,say,go,ids,urlOf,fold,tagKey,tagChip,tagCounts,startTags,tagHead,tagPreview,persist,saveWithTags,
+  selectedTags:()=>[...pickerDraft.selected.values()]});
+ backups=createRiverBackups({db,key,T,esc,icon,box,B,primary,cancel,help,size,iso,dialog,modal,say,download,
+  snapshot:makeSnapshot,ready:()=>stored&&!pendingChat.size&&!books.hasChanges()});
  function page(){
   if(area()>=0)return workspace(area());
   switch(current){
@@ -1926,10 +1945,12 @@
    case 'saved':return favorites.html();
    case 'search':{
     const q=search.value.trim().toLowerCase();
-    const hits=[...active(),...files()].filter(x=>[x.title,x.summary,x.body,x.path,x.url,materials.name(x),x.tags?.join(' '),spaceName(x.a),x.plan?.title,x.steps?.flat().join(' '),x.records?.map(r=>r.name+' '+r.body).join(' ')].join(' ').toLowerCase().includes(q));
-    const shared=favorites.results(q),notes=books.results(q),ui=blocks.results(q),total=hits.length+shared.count+notes.count+ui.count;
-    return title(T('搜索结果','Results'),T('共 '+total+' 项',total+' results'),'search')+shared.html+notes.html+ui.html+
-     (hits.length?box('',hits.map(x=>row(x)).join('')):total?'':empty(T('没有找到相关灵感、笔记、素材、组件或分享库。','No matching ideas, notes, materials, blocks or libraries.'),'search'));
+    const saved=favorites.results(q),notes=books.results(q),ui=blocks.results(q);
+    // Matching starred ideas already have a card in Favorites. Keep one result per idea.
+    const hits=[...active().filter(x=>!saved.starIds.has(x.id)),...files()].filter(x=>[x.title,x.summary,x.body,x.path,x.url,materials.name(x),x.tags?.join(' '),spaceName(x.a),x.plan?.title,x.steps?.flat().join(' '),x.records?.map(r=>r.name+' '+r.body).join(' ')].join(' ').toLowerCase().includes(q));
+    const total=hits.length+saved.count+notes.count+ui.count;
+    return title(T('搜索结果','Results'),T('共 '+total+' 项',total+' results'),'search')+saved.html+notes.html+ui.html+
+     (hits.length?box('',hits.map(x=>row(x)).join('')):total?'':empty(T('没有找到相关灵感、笔记、素材、组件或收藏。','No matching ideas, notes, materials, blocks or resources.'),'search'));
    }
    default:return '';
   }
@@ -1941,6 +1962,7 @@
   blocks.stop(panel);
   panel.innerHTML=home.hidden?page():'';
   if(current==='blocks')blocks.mount();
+  if(current==='settings')backups.paint();
   books.mount();
   if(current==='calendar')calendar.mount();
   if(current==='index')$('#hit-count').textContent=T(library.count+' 条',library.count+' results');
@@ -1953,16 +1975,38 @@
   if(k!=='search'){menu(false);search.value='';tab=nextTab;filter=0;window.scrollTo(0,0)}
   if(k!=='index'&&k!=='search')library=freshIndex();
   if(k==='assets'&&current!=='search')materials.reset();
+  if(k==='saved'&&current!=='search')favorites.reset();
   toast.hidden=true;current=k;
   if(area()>=0&&!inView({a:area()}))current='today';
   render();
  }
+ // Both launchers use the main desk's single writer. A retry after a lost
+ // acknowledgement must not append a second idea or erase the Today draft.
+ function storeCapture(text,dest,id,fromHome=false){
+  const s=typeof text==='string'?text.trim():'';
+  if(!s||s.length>600||!Number.isInteger(dest)||dest< -1||!inView({a:dest}))return 'invalid';
+  const existing=db.ideas.find(x=>x.id===id);
+  if(existing)return existing.body===s&&existing.a===dest?'saved':'invalid';
+  const x=mk(dest,head(s,65),{id,body:s,url:urlOf(s)});
+  x.tags=suggest(x);
+  const draft=db.draft;
+  db.ideas.unshift(x);
+  if(fromHome)db.draft='';
+  if(persist())return 'saved';
+  db.ideas.shift();db.draft=draft;return 'storage';
+ }
+ function refreshCapture(){
+  // Never tear down an open editor, unsent chat, or file picker.
+  if(['today','all','search'].includes(current)||(current==='notes'||area()>=0)&&tab===0){
+   render();return;
+  }
+  const button=$('.more-nav [data-open="notes"]'),n=String(pool().length);
+  if(button){button.dataset.count=n;button.setAttribute('aria-description',n)}
+ }
  function quickSave(){
   const s=capture.value.trim(),dest=+$('.dest select').value;
   if(!s){capture.focus();return say(T('请先写下一句话，或粘贴链接。','Write something first.'))}
-  const x=mk(dest,head(s,65),{body:s,url:urlOf(s)});
-  x.tags=suggest(x);db.ideas.unshift(x);db.draft='';
-  if(!persist()){db.ideas.shift();db.draft=capture.value;return say('')}
+  if(storeCapture(s,dest,ids(),true)!=='saved')return say(T('请检查保存位置。','Check the destination.'));
   capture.value='';render();say(T('已存入','Saved to ')+spaceName(dest));capture.focus();
  }
  function useRecall(){
@@ -1978,8 +2022,9 @@
   if(f.dataset.mode?.startsWith('kb-'))return materials.submitForm(f);
   switch(f.dataset.mode){
    case 'cal-edit':case 'cal-settings':return calendar.save(f);
-   case 'saved-editor':return favorites.save(f);
-   case 'saved-export':return favorites.exportShare(f);
+   case 'res-editor':return favorites.save(f);
+   case 'saved-editor':return favorites.shared.save(f);
+   case 'saved-export':return favorites.shared.exportShare(f);
    case 'profile':return saveProfile(f);
    case 'custom-time':return saveCustomTime(f);
    case 'book-folder':return books.saveFolder(f);
@@ -2011,12 +2056,15 @@
   if(k.startsWith('model-'))return models.action(k,id,b);
   if(k==='book-write')return writeNote(b.form);
   if(k.startsWith('book-'))return books.action(k,id,b);
+  if(k.startsWith('vault-'))return backups.action(k,id,b);
+  if(k.startsWith('res-'))return favorites.action(k,id,b,j);
   if(k.startsWith('ub-'))return blocks.action(k,id,b);
   if(k.startsWith('kb-'))return materials.action(k,id,b);
-  if(k.startsWith('saved-'))return favorites.action(k,id,b);
+  if(k.startsWith('saved-'))return favorites.shared.action(k,id,b);
   if(k.startsWith('cal-'))return calendar.action(k,id,j);
   if(k==='theme')return setTheme(id);
   if(k==='bell')return toggleBell();
+  if(k.startsWith('floating-'))return floating.action(k,id);
   if(k.startsWith('reply-'))return replies.action(k);
   if(k==='notice')return openNotice(id);
   if(k.startsWith('tag-'))return tagAction(k,b,id);
@@ -2049,7 +2097,7 @@
    case 'space-edit':return editSpace(+id);
    case 'space-remove':return removeSpace(+id);
    case 'space-restore':return restoreSpace(+id);
-   case 'space-share':return favorites.shareWorkspace(+id);
+   case 'space-share':return favorites.shared.shareWorkspace(+id);
    case 'space-open':return openExplorer(+id);
    case 'folder-pick':return chooseFolder(b.form,id==='open');
    case 'folder-view':return readFolder(b.form);
@@ -2067,7 +2115,14 @@
    case 'tab':if(tab===+id||!books.leave())return;tab=+id;filter=0;render();return;
    case 'filter':filter=+id;render();return;
    case 'lang':localize(+id?'zh':'en');profile=loadProfile();persist();render();return;
-   case 'star':x.star=!x.star;return finish(x.star?T('已收藏灵感','Starred'):T('已取消收藏','Unstarred'));
+   case 'star':{
+    if(!x)return;
+    const before=db.ideas;
+    const next={...x,star:!x.star,starredAt:x.star?0:now()};
+    db.ideas=before.map(item=>item===x?next:item);
+    if(!persist()){db.ideas=before;return say('')}
+    render();return say(next.star?T('已收藏灵感','Starred'):T('已取消收藏','Unstarred'));
+   }
    case 'step':
     $('#records').insertAdjacentHTML('beforeend',record());numberSteps();paint();dirty=true;
     $('#records .record:last-child input').focus();return;
@@ -2107,7 +2162,7 @@
    case 'download':try{download(await getFile(id),x.title)}catch{say(T('当前浏览器未找到该副本。','Copy not found.'))}return;
    case 'storage':return storageInfo();
    case 'markdown':return markdown();
-   case 'backup':return backup(b);
+   case 'backup':return backups.exportFile(b);
    default:go(k);
   }
  });
@@ -2144,6 +2199,7 @@
  dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
  root.addEventListener('input',e=>{
   const el=e.target,f=el.form;
+  if(el.id==='res-query')return favorites.input(el);
   if(f?.dataset.mode==='ub-edit'||el.id==='ub-query')return blocks.input(el);
   if(f?.dataset.mode==='profile'){
    el.removeAttribute('aria-invalid');
@@ -2164,7 +2220,7 @@
   if(el.id==='rel-search')return updateRel();
   if(el.name==='rel')updateRel();
   if(el.name==='plan'&&f?.dataset.mode==='idea')f.elements.done.checked=false;
-  if(['book-folder','idea','ref','space','cal-edit','cal-settings','saved-editor','model-edit'].includes(f?.dataset.mode))dirty=true;
+  if(['book-folder','idea','ref','space','cal-edit','cal-settings','saved-editor','res-editor','model-edit'].includes(f?.dataset.mode))dirty=true;
   if(f?.dataset.mode==='space'&&el.name==='desc')$('#desc-count').textContent=el.value.length+' / '+el.maxLength;
   if(f?.dataset.mode==='import'&&el.name!=='note'){f.dataset.stamp='';rows=[];$('#results').innerHTML=help(T('点「扫描」更新导入预览。','Scan to update results.'))}
   if(el.id==='width-control')return sizeRail(+el.value);
@@ -2176,9 +2232,11 @@
  });
  root.addEventListener('change',e=>{
   const el=e.target;
+  if(el.id==='vault-file')return backups.select(el);
+  if(el.form?.dataset.mode==='res-editor'&&el.name==='module'){dirty=true;return favorites.change(el.form)}
   if(el.id.startsWith('ub-'))return blocks.change(el);
   if(el.matches('[data-model-select]'))return models.select(el);
-  if(el.form?.dataset.mode==='saved-editor'&&el.name==='share')return favorites.chooseFile(el);
+  if(el.form?.dataset.mode==='saved-editor'&&el.name==='share')return favorites.shared.chooseFile(el);
   if(el.id==='width-control')return storeWidth(+el.value);
   if(el.form?.dataset.mode==='idea'&&el.name==='a')el.form.pictures.changeOwner();
   if(el.form?.dataset.mode==='idea'&&el.name==='a'&&$('.idea-owner')){
@@ -2204,7 +2262,8 @@
  capture.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();quickSave()}});
  time.addEventListener('change',()=>time.value==='custom'?customTime():setTime(time.value));
  document.addEventListener('keydown',e=>{
-  if(dialog.open)return;
+  if(dialog.open||document.documentElement.hasAttribute('data-river-folded'))return;
+  if(e.key==='Escape'&&e.target.id==='res-query'&&e.target.value)return;
   if(e.key==='Escape'&&toolTip.visible()){toolTip.hide();return}
   if(!$('#reminders').hidden&&e.key==='Escape'){e.preventDefault();closeBell(true);return}
   if(menuAnchor&&e.key==='Escape'){e.preventDefault();closePopup(true);return}
@@ -2218,5 +2277,5 @@
  resizeLayout();
  new ResizeObserver(resizeLayout).observe(root);
  capture.value=db.draft;render();
- if(stored)persist();if(!stored)say('');else versions.afterLoad();
+ if(stored)persist();if(!stored)say('');else{backups.start();versions.afterLoad()}
 })();

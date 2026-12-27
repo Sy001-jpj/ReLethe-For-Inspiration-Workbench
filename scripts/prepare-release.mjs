@@ -17,9 +17,11 @@ const page = join(root, 'index.html');
 const html = await readFile(page, 'utf8');
 const meta = /<meta name="relethe-version" content="[^"]+">/g;
 if (html.match(meta)?.length !== 1) throw new Error('Expected one relethe-version meta element');
-const next = html.replace(meta, `<meta name="relethe-version" content="${version}">`)
-  .replace(/((?:src|href)="\.\/[^"?]+\.(?:js|css))(?:\?v=[^"]*)?"/g, '$1?v=' + version + '"');
-await writeFile(page, next);
+const stamp = source => source.replace(/((?:src|href)="\.\/[^"?]+\.(?:js|css))(?:\?v=[^"]*)?"/g, '$1?v=' + version + '"');
+const widget = join(root, 'widget.html');
+const widgetPage = await readFile(widget, 'utf8');
+await writeFile(page, stamp(html.replace(meta, `<meta name="relethe-version" content="${version}">`)));
+await writeFile(widget, stamp(widgetPage));
 await writeFile(join(root, 'version.json'), JSON.stringify({version, repository}, null, 2) + '\n');
 console.log('ReLethe v' + version + ' · ' + (repository || 'same origin'));
 

@@ -1,5 +1,5 @@
 :root{
- --bg-base:#eceff1;--panel-base:#f4f8f8;--panel-tint:linear-gradient(126deg,#f6f9f9,#f2f8f7 82%);--nav-active:#dfe4e7;--text-secondary:#72767e;--sea:#136960;--sea-tint:#e1f1ee;
+ --bg-base:#eceff1;--panel-base:#f4f8f8;--panel-tint:linear-gradient(126deg,#f6f9f9,#f2f8f7 82%);--nav-active:#dfe4e7;--text-secondary:#5e646d;--sea:#136960;--sea-tint:#e1f1ee;
  --frame:clamp(14px,1.32vw,26px);--frame-radius:29px;
 }
 :root[data-theme="dark"]{
@@ -21,6 +21,7 @@
  .ar-rail .ar-iconbtn,.card-footer .ar-iconbtn,.card-footer,.ar-project .ar-go{color:var(--dim)}
 }
 #alethe-river{
+ --dim:#5f666f;
  .ar-rail .ar-brand{gap:9px;line-height:1.2}
  .ar-rail[data-compact] .ar-brand{font-size:1.51rem;padding-left:5px;gap:6px}
  .ar-brand .ar-mark{width:1.5em;height:auto;flex:none;display:block}

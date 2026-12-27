@@ -1,5 +1,8 @@
 /* Lucide 1.8.0, ISC and MIT. See licenses.txt */
 const riverIcons = {
+ "library": '<rect x="3" y="4" width="4" height="16" rx="1"/><path d="M11 4v16M14.5 5.5l4-1 3.5 14.25-4 1zM3 8h4M3 16h4"/>',
+ "eye-off": '<path d="M3 3l18 18M10.5 5.2C11 5.1 11.5 5 12 5c5.2 0 8.5 4.7 10 7-.7 1.1-1.7 2.5-3 3.7M15.2 18.4a10 10 0 0 1-3.2.6c-5.2 0-8.5-4.7-10-7a20 20 0 0 1 4.4-4.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+ "power": '<path d="M12 2v9M6.3 5.2a9 9 0 1 0 11.4 0"/>',
  "blocks": '<rect x="3" y="4" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="13" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6" transform="rotate(17 17.5 6.5)"/>',
  "play": '<path d="M6 4.6A1.5 1.5 0 0 1 8.31 3.33l11.35 7.4a1.5 1.5 0 0 1 0 2.54l-11.35 7.4A1.5 1.5 0 0 1 6 19.4Z"/>',
  "maximize": '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',

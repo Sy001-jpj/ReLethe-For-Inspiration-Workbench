@@ -14,73 +14,18 @@ function riverShare(data){
  return {kind:data.kind,version:1,id:data.id,title:data.title,desc:data.desc,ideas};
 }
 
-function createRiverFavorites({db,active,dialog,$,T,esc,iso,ids,icon,B,primary,mini,field,memo,val,cancel,submit,
- modal,close,render,persist,say,download,urlOf,title,segment,empty,help,cards,tagKey,tagChip,tagCounts,colorFor,
- startTags,tagHead,tagPreview,selectedTags,saveWithTags}){
- db.savedLibraries??=[];
+// Shared libraries keep their editable local metadata and read-only file contents.
+// The collection controller in resources.js owns navigation, filters and rendering.
+function createSharedLibraries({db,active,dialog,$,T,esc,ids,icon,B,primary,field,memo,val,cancel,submit,
+ modal,close,render,persist,say,download,urlOf,segment,help,tagChip,
+ startTags,tagHead,tagPreview,selectedTags,saveWithTags},reveal){
+ if(!Array.isArray(db.savedLibraries))db.savedLibraries=[];
  const libs=()=>db.savedLibraries;
  const lookup=id=>libs().find(x=>x.id===id);
  const label=()=>T('收藏分享库','Save shared library');
  const size=n=>T(n+' 条灵感',n+' idea'+(n===1?'':'s'));
- const source=x=>x.share?T('洄川分享文件','ReLethe file')+' · '+size(x.share.ideas.length):new URL(x.url).hostname;
  const by=x=>x.owner?T('来自 ','From ')+esc(x.owner)+' · ':'';
- let group=0,category='',draftFile=null;
-
- function libraryCards(list){
-  return `<div class="ideas saved-libs">${list.map(x=>{
-   const link=x.share?'':urlOf(x.url);
-   const name=esc(x.title),open=link?T('打开原库','Open library'):T('查看内容','Read library');
-   const lead=link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"`:
-    `<button type="button" data-open="saved-read:${x.id}"`;
-   return `<article class="idea-card saved-lib">
-    ${lead} class="lib-main" aria-label="${open} · ${name}">
-     <span class="lib-name"><span class="lib-art">${icon(link?'folder-closed':'book-open')}</span><strong>${name}</strong>${icon(link?'arrow-up-right':'chevron-right')}</span>
-     <span class="lib-source">${by(x)}${esc(source(x))}</span>
-     ${x.note||x.share?.desc?`<span class="lib-note">${esc(x.note||x.share.desc)}</span>`:''}
-    </${link?'a':'button'}>
-    <div class="lib-chips">${x.tags.length?x.tags.map(t=>tagChip(t)).join(''):`<button type="button" data-open="saved-tags:${x.id}">${icon('plus')}${T('添加标签','Add tags')}</button>`}</div>
-    <div class="line card-footer"><time>${iso(x.created)}</time><div class="row-actions">
-     ${mini('saved-edit:'+x.id,T('编辑收藏和标签','Edit library and tags'),'pencil')}
-     ${mini('saved-remove:'+x.id,T('取消收藏分享库','Unsave library'),'bookmark-check',true)}
-    </div></div></article>`;
-  }).join('')}</div>`;
- }
-
- function filters(items){
-  const counts=tagCounts(items),loose=items.filter(x=>!x.tags.length).length;
-  if(!counts.some(t=>t.key===category)&&!(category===null&&loose))category='';
-  if(!counts.length){category='';return ''}
-  const chip=(name,key,n)=>`<button type="button" data-open="saved-filter" class="keyword" aria-pressed="${category===key}"
-    ${key===null?'':`data-tag="${esc(key)}"`} ${key?`data-tone="${colorFor(key)}"`:''}>
-    ${category===key&&key?icon('check'):''}<span>${esc(name)}</span>${n?`<small>${n}</small>`:''}</button>`;
-  return `<div class="keyword-list saved-filters" role="group" aria-label="${T('按标签筛选','Filter by tag')}">
-   ${chip(T('全部标签','All tags'),'')}${counts.map(t=>chip(t.name,t.key,t.n)).join('')}${loose?chip(T('未分类','Untagged'),null,loose):''}
-  </div>`;
- }
-
- function html(home=false){
-  const ideas=active().filter(x=>x.star);
-  const libraries=group===2?[]:libs(),stars=group===1?[]:ideas;
-  const pills=filters([...libraries,...stars]);
-  const matches=x=>category===null?!x.tags.length:!category||x.tags.some(t=>tagKey(t)===category);
-  const saved=libraries.filter(matches),mine=stars.filter(matches);
-  const controls=segment('saved-group',[T('全部','All'),T('分享库','Libraries'),T('灵感','Ideas')].map((s,i)=>
-   s+`<span>${[libs().length+ideas.length,libs().length,ideas.length][i]}</span>`),group);
-  let body=(saved.length?libraryCards(saved):'')+(mine.length?cards(mine):'');
-  if(!body)body=empty(group===2?T('给灵感卡片点亮星标，就能在这里找到它。','Star an idea to find it here.'):
-    T('收到别人分享的库？粘贴链接或选择洄川分享文件，给它加上自己的标签。','Save a shared link or a ReLethe file and organize it with your own tags.'),group===2?'star':'bookmark');
-  return `<div class="desk-ui saved-surface">
-   ${home?'':title(T('我的收藏','Favorites'))}
-   <div class="saved-bar">${controls}${primary('saved-add',label(),'plus')}</div>
-   ${pills}${body}
-  </div>`;
- }
-
- function results(query){
-  const hits=libs().filter(x=>[x.title,x.owner,x.note,x.url,x.share?.desc,...x.tags].join(' ').toLowerCase().includes(query));
-  return {count:hits.length,html:hits.length?libraryCards(hits):''};
- }
-
+ let draftFile=null;
 
  function editor(item,showTags=false){
   const x=item||{tags:[]};
@@ -96,8 +41,8 @@ function createRiverFavorites({db,active,dialog,$,T,esc,iso,ids,icon,B,primary,m
     ${field(T('库名称','Library name'),'libraryName',x.title,T('留空时使用来源名称','Defaults to the source name'),'maxlength="160"')}
     ${field(T('分享人（可选）','Shared by (optional)'),'owner',x.owner,T('昵称或账号','Name or account'),'maxlength="80"')}
    </div>
-   <div class="lib-tags-field"><span>${T('我的标签','My tags')}</span><div id="saved-tags" class="lib-chips"></div></div>
-   ${memo(T('备注（可选）','Note (optional)'),'note',x.note,T('为什么收藏这个库？','Why save this library?'),2)}`;
+   <div class="lib-tags-field"><span>${T('索引标签','Tags')}</span><div id="saved-tags" class="lib-chips"></div></div>
+   ${memo(T('注释（可选）','Notes (optional)'),'note',x.note,T('为什么收藏这个库？','Why save this library?'),2)}`;
   modal(item?T('编辑收藏','Edit favorite'):label(),'saved-editor',src+meta,cancel()+submit(item?T('保存','Save'):T('收藏','Save')),'saved-editor',x.id||'',{head:tagHead()});
   const f=dialog.querySelector('form');
   f.dataset.library=x.id||'';
@@ -139,12 +84,11 @@ function createRiverFavorites({db,active,dialog,$,T,esc,iso,ids,icon,B,primary,m
   const duplicate=libs().find(x=>x!==old&&(share?x.share?.id===share.id:x.url===url));
   if(duplicate)return say(T('已收藏为「'+duplicate.title+'」，可以直接编辑它的标签。','Already saved as “'+duplicate.title+'”. Edit its tags instead.'));
   const name=val(f,'libraryName')||share?.title||new URL(url).hostname;
-  const item={id:old?.id||ids(),created:old?.created||Date.now(),title:name,owner:val(f,'owner'),note:val(f,'note'),url,share,tags:selectedTags()};
+  const item={id:old?.id||ids(),created:old?.created||Date.now(),modified:Date.now(),title:name,owner:val(f,'owner'),note:val(f,'note'),url,share,tags:selectedTags()};
   const previous=libs();
   db.savedLibraries=old?previous.map(x=>x===old?item:x):[item,...previous];
   if(!saveWithTags()){db.savedLibraries=previous;return say('')}
-  if(!old){category='';if(group===2)group=1}
-  else if(category===null?item.tags.length:category&&!item.tags.some(t=>tagKey(t)===category))category='';
+  reveal('library',item.id);
   draftFile=null;close(true);render();
   say(old?T('收藏已更新','Favorite updated'):T('已收藏分享库','Shared library saved'));
  }
@@ -176,7 +120,7 @@ function createRiverFavorites({db,active,dialog,$,T,esc,iso,ids,icon,B,primary,m
     help(T('这个仓库还没有可分享的灵感。','There are no ideas to share yet.'));
   modal(T('分享仓库','Share workspace'),'saved-export',`<div class="lib-file">${icon('folder-closed')}${esc(space.title)}</div>`+
    help(T('文件只包含仓库名称、描述，以及所选灵感的标题、摘要和正文文字。不会包含本地图片和文件夹信息。','Includes only the workspace name, description, and selected titles, summaries and text. Local images and folder details stay private.'))+
-   checklist+help(T('把下载的文件发给对方。对方可在「我的收藏」中选择「收藏分享库」→「分享文件」。','Send the file yourself. Recipients can select Favorites → Save shared library → File.')),
+   checklist+help(T('把下载的文件发给对方。对方可在「收藏」中选择「收藏分享库」→「分享文件」。','Send the file yourself. Recipients can select Favorites → Save library → File.')),
    cancel()+(ideas.length?submit(T('下载分享文件','Download file')):''),'saved-export');
   dialog.querySelector('form').dataset.workspace=i;
  }
@@ -198,11 +142,6 @@ function createRiverFavorites({db,active,dialog,$,T,esc,iso,ids,icon,B,primary,m
    case 'saved-edit':case 'saved-tags':return editor(lookup(id),key==='saved-tags');
    case 'saved-remove':return remove(lookup(id));
    case 'saved-read':return read(lookup(id));
-   case 'saved-group':group=Number(id);category='';return render();
-   case 'saved-filter':{
-    const tag=button.dataset.tag??null;
-    category=category===tag?'':tag;return render();
-   }
    case 'saved-all':{
     const boxes=Array.from(dialog.querySelectorAll('input[name="card"]')),checked=boxes.some(b=>!b.checked);
     boxes.forEach(b=>b.checked=checked);
@@ -210,6 +149,6 @@ function createRiverFavorites({db,active,dialog,$,T,esc,iso,ids,icon,B,primary,m
    }
   }
  }
- return {html,results,action,save,chooseFile,shareWorkspace,exportShare};
+ return {action,save,chooseFile,shareWorkspace,exportShare};
 }
 

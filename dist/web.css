@@ -1,4 +1,6 @@
-:root {color-scheme:light; font-size:93.75%}
+:root {color-scheme:light; font-size:100%}
+:root[data-type-size="compact"] {font-size:93.75%}
+:root[data-type-size="large"] {font-size:112.5%}
 *, *::before,*::after {box-sizing:border-box}
 body, h1,h2,h3,p {padding:0;margin:0}
 body {background:#f6f6f7}

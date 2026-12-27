@@ -6,9 +6,10 @@
 
 #alethe-river{
  --work:light-dark(#f6f6f7,#1c1e21);--rail:light-dark(#fbfbfc,#24262a);--paper:light-dark(#fff,#2a2c30);--ink:light-dark(#141518,#f5f5f6);--g:light-dark(#6e7077,#b2b7bf);--muted:light-dark(#777980,#acafb8);--sub:light-dark(#3c3f46,#d8dadf);--soft:light-dark(#f7f7f8,#33373c);--wash:light-dark(#efeff1,#383c41);--fine:light-dark(#e9e9ec,#383b40);--recess:light-dark(#f2f3f4,#303235);--btn:light-dark(#18191b,#f0f2f5);--contrast:light-dark(#fff,#18191c);--deep:light-dark(#08756e,#6aeee0);
- --type:"River Latin","River SC","HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;
- container:app / inline-size;width:100%;font-family:var(--type);font-size:15px;line-height:1.55;letter-spacing:.005em;color:var(--ink);text-align:left;font-synthesis:none;-webkit-font-smoothing:antialiased;
+ --type:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans CJK SC",system-ui,"River Latin","River SC",sans-serif;
+ container:app / inline-size;width:100%;font-family:var(--type);font-size:1rem;line-height:1.55;letter-spacing:normal;color:var(--ink);text-align:left;
 }
+#alethe-river .ar-rail .ar-brand{font-family:"River Latin",var(--type)}
 #alethe-river *,#alethe-river *::before,#alethe-river *::after{box-sizing:border-box}
 #alethe-river [hidden]{display:none!important}
 #alethe-river :is(h1,h2,h3,p,button,input,select,textarea){margin:0;font-family:inherit;letter-spacing:inherit;line-height:inherit;color:inherit}

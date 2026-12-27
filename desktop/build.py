@@ -61,8 +61,8 @@ def build(work):
     core = Path(directory) / ver
     test = work / 'LayoutTests.dll'
     subprocess.run(compile_args + ['-r:' + str(core / (n+'.dll')) for n in (
-        'System.Private.CoreLib','System.Runtime','System.Drawing.Primitives','System.Console','System.Private.Uri')] +
-        ['-out:'+str(test), str(here/'Layout.cs'), str(here/'LayoutTests.cs')], check=True)
+        'System.Private.CoreLib','System.Runtime','System.Drawing.Primitives','System.Console','System.Private.Uri','System.Linq','System.Text.RegularExpressions','System.Collections','System.IO.FileSystem')] +
+        ['-out:'+str(test), str(here/'Storage.cs'),str(here/'Layout.cs'), str(here/'StartupSize.cs'), str(here/'LayoutTests.cs')], check=True)
     shutil.copy(csc.with_suffix('.runtimeconfig.json'), test.with_suffix('.runtimeconfig.json'))
     subprocess.run([dotnet, str(test)], check=True)
 
@@ -81,13 +81,14 @@ def build(work):
     for f in ('LICENSE.txt','NOTICE.txt'):
         shutil.copyfile(sdk/f, app/('WebView2-'+f))
     for src in ('Program.cs','app.manifest'):
-        text = (here/src).read_text(encoding='utf-8').replace('1.0.9.0',version+'.0')
+        text = (here/src).read_text(encoding='utf-8').replace('1.0.1.0',version+'.0')
         (work/src).write_text(text,encoding='utf-8')
     subprocess.run(compile_args + ['-target:winexe','-platform:x64','-out:'+str(app/'ReLethe.exe'),
         '-win32manifest:'+str(work/'app.manifest'),'-win32icon:'+str(ico)]
-        + ['-r:'+str(x) for x in refs] + [str(work/'Program.cs'),str(here/'ReplyWindow.cs'),str(here/'Layout.cs')],check=True)
+        + ['-r:'+str(x) for x in refs] + [str(work/'Program.cs'),str(here/'CodexSize.cs'),str(here/'StartupSize.cs'),str(here/'ReplyWindow.cs'),str(here/'WidgetWindow.cs'),str(here/'Storage.cs'),str(here/'Layout.cs')],check=True)
     shutil.copyfile(here/'ReLethe.exe.config',app/'ReLethe.exe.config')
-    shutil.copyfile(here/'README.md',app/'README.md')
+    if (here/'README.md').is_file():
+        shutil.copyfile(here/'README.md',app/'README.md')
     shutil.copyfile(root/'LICENSE',app/'LICENSE')
     shutil.copytree(root/'dist',app/'dist')
     dest = output / f'ReLethe-v{version}-Windows-x64.zip'
