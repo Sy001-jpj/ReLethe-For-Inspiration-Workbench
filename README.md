@@ -52,7 +52,7 @@ Lethe 是希腊神话里的遗忘之川，渡过它的灵魂会忘掉一切；Re
 
 ### 方式一：下载 Windows 桌面版
 
-到 [Releases](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/latest) 下载 `ReLethe-v1.0.9-Windows-x64.zip`，解压后运行 `ReLethe.exe`。
+到 [Releases](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/latest) 下载 `ReLethe-v1.0.1-Windows-x64.zip`，解压后运行 `ReLethe.exe`。
 
 运行端需要 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。桌面版从本地加载同一份 `dist/`，并使用独立的 WebView2 数据目录。
 
@@ -105,7 +105,7 @@ Personal space → Settings → Interface language，选择「中文」或保持
 python desktop/build.py
 ```
 
-脚本校验固定版本 NuGet 包的 SHA-256，运行显示器布局和消息路由测试，再生成 `artifacts/ReLethe-v1.0.9-Windows-x64.zip` 及对应校验文件。可用 `DOTNET_EXE` 指定 dotnet 可执行文件，用 `RELETHE_NUGET` 指定依赖缓存目录。Windows 运行端需要 .NET Framework 4.8 和 Edge WebView2 Runtime。构建结果未签名。
+脚本校验固定版本 NuGet 包的 SHA-256，运行显示器布局和消息路由测试，再生成 `artifacts/ReLethe-v1.0.1-Windows-x64.zip` 及对应校验文件。可用 `DOTNET_EXE` 指定 dotnet 可执行文件，用 `RELETHE_NUGET` 指定依赖缓存目录。Windows 运行端需要 .NET Framework 4.8 和 Edge WebView2 Runtime。构建结果未签名。
 
 桌面端提醒的验收可以分别测试普通窗口、最小化和多屏状态：发送一条消息，收到回复后点「查看详情」，确认对应回复高亮；关闭通知后应不再弹窗；修改窗口大小并重启，再通过设置恢复默认大小。
 
@@ -113,7 +113,7 @@ python desktop/build.py
 
 1. 使用本仓库或自己的公开副本。仓库根目录应直接包含 `dist/`、`scripts/`、`tests/` 和 `.github/workflows/release.yml`，注意保留点号开头的目录。
 2. 打开 Settings → Pages，在 Build and deployment → Source 选择 GitHub Actions，确认仓库允许使用 Actions。
-3. 打开 Releases → Draft a new release，为包含工作流的提交新建标签 `v1.0.9` 并发布为正式版，不要勾选预发布。单独推送一个标签不会触发这份工作流。
+3. 打开 Releases → Draft a new release，为包含工作流的提交新建标签 `v1.0.1` 并发布为正式版，不要勾选预发布。单独推送一个标签不会触发这份工作流。
 4. 在 Actions → Publish ReLethe 查看测试和部署结果。成功后打开部署页面提供的站点地址，点侧栏底部的 Personal space → Check for updates，首次应显示当前版本和「当前已是最新版本」。工作流会从发布标签写入版本号，并自动使用当前仓库的 `owner/repo`，无需在源文件中手填 GitHub 地址或存放访问令牌。
 
 ## 更新与验收
