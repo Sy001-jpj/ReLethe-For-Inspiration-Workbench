@@ -62,42 +62,6 @@ function riverBrowserHistory(){
   const row=await tx('readonly',s=>s.get(name));
   return row.file.text();
  }
- return {list,write,read,desktop:false};
+ return {list,write,read};
 }
-function riverBackupStore(){
- const host=window.reletheBackupHost&&window===window.top&&location.origin==='https://relethe.example'&&location.pathname==='/index.html'&&window.chrome?.webview;
- if(!host)return riverBrowserHistory();
- const pending=new Map();
- host.addEventListener('message',event=>{
-  const m=event.data,call=m?.type==='vault'&&pending.get(m.id);
-  if(!call)return;
-  clearTimeout(call.timer);pending.delete(m.id);
-  if(m.ok)call.ok(m);else call.no(Object.assign(Error('disk'),{detail:m.message,root:m.root}));
- });
- const send=(name,status='',detail='')=>new Promise((ok,no)=>{
-  const id=crypto.randomUUID();
-  const timer=setTimeout(()=>{pending.delete(id);no(Error('timeout'))},name==='choose'?300000:30000);
-  pending.set(id,{ok,no,timer});
-  try{host.postMessage(JSON.stringify({type:'vault',name,id,status,detail}))}
-  catch(e){clearTimeout(timer);pending.delete(id);no(e)}
- });
- async function write(name,raw){
-  try{
-   await send('begin',name);
-   for(let i=0;i<raw.length;){
-    let end=Math.min(i+65536,raw.length);
-    if(/[\uD800-\uDBFF]/.test(raw[end-1]))end--;
-    await send('append',name,raw.slice(i,end));i=end;
-   }
-   await send('commit',name);
-  }catch(e){await send('cancel').catch(()=>{});throw e}
- }
- async function read(name){
-  const chunks=[];let m;
-  try{
-   do{m=await send(m?'next':'read',name);chunks.push(m.chunk)}while(m.more);
-   return chunks.join('');
-  }catch(e){await send('cancel').catch(()=>{});throw e}
- }
- return {desktop:true,list:()=>send('list'),send,write,read};
-}
+function riverBackupStore(){return riverBrowserHistory()}

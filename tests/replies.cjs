@@ -3,17 +3,14 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'../dist',name),'utf8');
 const app=read('app.js');
-function setup(native=true,hidden=false){
+function setup(hidden=false){
  const db={lang:'en',spaces:[{title:'Flight <test>'},{title:'Research'}],chats:{0:[],1:[]}};
- const outbound=[],routes=[],events={},callbacks=[];
+ const routes=[],events={},callbacks=[];
  const target={addEventListener(){}};
  const card={...target,hidden:true,matches:()=>false,replaceChildren(){this.innerHTML=''}};
  const dialog={...target,open:false};
  const root={querySelector:q=>q==='#reply-alert'?card:null,querySelectorAll:()=>[]};
- const window={...target,location:{origin:native?'https://relethe.example':'https://work.example'},chrome:{webview:{
-  postMessage:msg=>outbound.push(JSON.parse(msg)),addEventListener:(k,fn)=>{events[k]=fn}
- }}};
- window.top=window;
+ const window={...target};window.top=window;
  const document={...target,hidden,documentElement:{dataset:{theme:'light'}},addEventListener:(k,fn)=>{events[k]=fn}};
  const api=vm.createContext({window,document,queueMicrotask,clearTimeout(){},setTimeout:fn=>callbacks.push(fn)});
  vm.runInContext(read('replies.js'),api);
@@ -26,39 +23,14 @@ function setup(native=true,hidden=false){
   db.chats[a].push({role:'assistant',id,content:'Private response'});
   if(service.record(a,id,Date.now()))service.notify(a,id);
  };
- return {db,api,service,complete,outbound,events,callbacks,routes,card,document,dialog,T};
+ return {db,api,service,complete,events,callbacks,routes,card,document,dialog,T};
 }
-test('Windows gets redacted alerts when minimized, queues workspaces and opens the correct reply',async()=>{
- const {db,complete,outbound,events,routes,service}=setup(true,true);
- db.chats[0].push({role:'user',content:'Private question'});
- complete(0,'first');complete(1,'second');
- assert.equal(outbound.length,1);assert.equal(outbound[0].name,'Flight <test>');
- assert.doesNotMatch(JSON.stringify(outbound),/Private|question|response/);
- events.message({data:'details:unrelated'});assert.deepEqual(routes,[]);
- events.message({data:'details:first'});await Promise.resolve();
- assert.deepEqual(routes,['reply-first']);assert.equal(outbound.at(-1).id,'second');
- events.message({data:'dismiss:second'});
- assert.equal(service.notices().length,2);assert.equal(service.notices()[0].id,'reply-second');
-});
-test('Alerts can be disabled, previewed and reset without creating fake chat history',async()=>{
- const {service,complete,db,outbound,events,dialog}=setup();
- await service.action('reply-enabled');complete(0,'skipped');assert.equal(outbound.length,0);
- await service.action('reply-test');assert.equal(outbound[0].id,'preview');
- events.message({data:'settings:preview'});assert.equal(dialog.open,true);
- assert.equal(service.notices().length,0);assert.equal(db.replyPrefs.enabled,false);
- await service.action('reply-reset');assert.equal(outbound.at(-1).type,'reset');
-});
-test('Only the desktop host receives native messages. A hidden browser tab waits for visibility',()=>{
- const {complete,outbound,document,events,card,callbacks}=setup(false,true);
- complete(0,'test');assert.equal(outbound.length,0);assert.equal(card.hidden,true);
+test('A hidden browser tab waits for visibility',()=>{
+ const {complete,document,events,card,callbacks}=setup(true);
+ complete(0,'test');assert.equal(card.hidden,true);
  document.hidden=false;events.visibilitychange();
  assert.equal(card.hidden,false);assert.match(card.innerHTML,/Flight &lt;test>/);assert.match(card.innerHTML,/View details/);
  assert.doesNotMatch(card.innerHTML,/Private/);callbacks[0]();assert.equal(card.hidden,true);
-});
-test('Missing desktop window falls back to the in-app card without duplicating the reply',()=>{
- const {complete,events,card,service}=setup();
- complete(0,'item');events.message({data:'fallback:item'});
- assert.equal(card.hidden,false);assert.equal(service.notices().length,1);
 });
 test('Removed workspaces, orphan replies and old notices do not accumulate in the bell',()=>{
  const {complete,service,db}=setup();
@@ -69,7 +41,7 @@ test('Removed workspaces, orphan replies and old notices do not accumulate in th
  delete db.spaces[1].removedAt;db.chats[1]=[];assert.equal(service.notices().length,0);
 });
 test('Only a successful chat generates an alert. Failures, repeated sends and empty prompts do not',async()=>{
- const {api,db,service,outbound,T}=setup();
+ const {api,db,service,T}=setup();
  let reject=false,n=0,wait;
  const pendingChat=new Set();
  Object.assign(api,{db,replies:service,T,area:()=>0,projects:()=>[],pendingChat,provider:()=> 'test',render(){},
@@ -79,10 +51,10 @@ test('Only a successful chat generates an alert. Failures, repeated sends and em
   }});
  vm.runInContext(app.slice(app.indexOf(' async function sendChat('),app.indexOf(" const bell=$('#reminder-bell')")),api);
  await api.sendChat('');const job=api.sendChat('First');await api.sendChat('Duplicate');
- assert.equal(db.chats[0].length,1);assert.equal(outbound.length,0);
+ assert.equal(db.chats[0].length,1);
  wait('Reply');await job;
- assert.equal(outbound.length,1);assert.equal(outbound[0].id,db.chats[0][1].id);
- reject=true;await api.sendChat('Fail');assert.equal(outbound.length,1);
+ assert.equal(service.notices().length,1);assert.equal(service.resolve(db.chats[0][1].id).a,0);
+ reject=true;await api.sendChat('Fail');assert.equal(service.notices().length,1);
  assert.equal(pendingChat.size,0);assert.match(db.chats[0].at(-1).content,/failed/);
 });
 test('Only the selected reply is marked read. Declining to discard a draft leaves it unread',()=>{

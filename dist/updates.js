@@ -27,7 +27,8 @@ async function riverLatest(site,request){
  return compareRiverVersions(tag,site.version)>0?tag:site.version;
 }
 
-function createRiverUpdates({T,esc,icon,modal,dialog,primary,B,say,paint}){
+function createRiverUpdates(ctx){
+ const {T,esc,icon,modal,dialog,primary,B,say,paint}=ctx;
  const current=riverVersion(document.querySelector('meta[name="relethe-version"]').content);
  let target='',source='',operation;
  const active=op=>operation===op&&!op.signal.aborted&&dialog.open&&!!dialog.querySelector('[data-mode="version"]');
@@ -97,7 +98,7 @@ function createRiverUpdates({T,esc,icon,modal,dialog,primary,B,say,paint}){
    }else state('ok',T('当前已是最新版本','You’re up to date'),'',done());
   }catch(error){if(active(op))failure(error)}
  }
- // Never install code from a release attachment or redirect the user's local data to a new origin.
+ // Reload only the verified build served from the current web origin.
  async function update(){
   if(!target||compareRiverVersions(target,current)<=0)return;
   const op=begin();

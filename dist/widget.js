@@ -10,7 +10,7 @@ function capturePosition(x,y,width,height,vw,vh){
  return [axis(x,width,vw),axis(y,height,vh)];
 }
 // Keep the boat in place. Only use the right side when the left edge
-// would cut the action off. These are logical pixels, shared with Layout.cs.
+// would cut the action off. All dimensions are CSS pixels.
 const CAPTURE_BALL=56,CAPTURE_ACTION=240,CAPTURE_GAP=12;
 function captureStrip(x,y,vw,vh){
  const size=Math.min(CAPTURE_BALL,vw,vh);
@@ -38,7 +38,7 @@ function captureMenu(x,y,vw,vh){
  const top=Math.round(Math.max(pad,Math.min(by+(size-height)/2,vh-pad-height)));
  return {left,top,width,height,reverse,offset:by-top};
 }
-function mountRiverCapture({save,host=null,restore=null,command=null}){
+function mountRiverCapture({save,restore=null,command=null}){
  const draftKey='relethe:widget:draft',positionKey='relethe:widget:position';
  const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
  const write=(key,value)=>{
@@ -51,13 +51,12 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
  let popup='',hiddenByUser=false;
  let dest=Number.isInteger(stored?.dest)?stored.dest:-1;
  let request=stored?.id||null;
- const post=data=>host?.postMessage(JSON.stringify(data));
  const t=(zh,en)=>state.lang==='zh'?zh:en;
  const svg=name=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+riverIcons[name]+'</svg>';
  const el=document.createElement('aside');
  el.id='river-capture';
  el.hidden=true;
- el.className=host?'floating-native':'floating-page';
+ el.className='floating-page';
  el.innerHTML=`
   <button type="button" class="float-ball" aria-controls="float-actions float-menu" aria-expanded="false" aria-haspopup="menu">
    <img draggable="false" alt="" src="./relethe-white.webp">
@@ -90,7 +89,7 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
  document.body.append(el);
  // A browser tab cannot create a desktop window. Keep its workbench in
  // the DOM so folding and restoring cannot discard unfinished form fields.
- const workbench=!host&&restore?document.getElementById('alethe-river'):null;
+ const workbench=restore?document.getElementById('alethe-river'):null;
  let back=null;
  if(workbench){
   workbench.inert=true;
@@ -106,7 +105,7 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
  const close=get('.float-close'),main=get('.float-main'),count=get('small');
  text.value=typeof stored?.text==='string'?stored.text.slice(0,600):'';
  function place(){
-  if(host||el.hidden)return;
+  if(el.hidden)return;
   const [x,y]=anchor||[innerWidth-62,innerHeight-90];
   if(popup){
    const p=(popup==='menu'?captureMenu:captureStrip)(x,y,innerWidth,innerHeight);
@@ -129,17 +128,16 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   el.toggleAttribute('data-menu',popup==='menu');
   el.toggleAttribute('data-reverse',!!popup&&reverse);
   ball.setAttribute('aria-expanded',String(!!popup));
-  if(popup==='menu'&&host)el.style.setProperty('--ball-y',Math.max(0,Number(offset)||0)+'px');
   place();
   if(enteringMenu&&popup)menu.focus({preventScroll:true});
  }
  function requestPopup(kind){
   if(open||popup===kind||drag||el.hidden)return;
-  if(host)post({type:kind});else showPopup(kind);
+  showPopup(kind);
  }
  function dismiss(focus=false){
   if(!popup)return;
-  showPopup('');post({type:'unpeek'});
+  showPopup('');
   if(focus)ball.focus({preventScroll:true});
  }
  jot.addEventListener('click',()=>expand(true));
@@ -147,10 +145,8 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   if(popup&&!ball.contains(e.target)&&!jot.contains(e.target)&&!menu.contains(e.target))dismiss();
  }
  function blur(){if(!drag)dismiss()}
- if(!host){
-  document.addEventListener('pointerdown',outside,true);
-  window.addEventListener('blur',blur);
- }
+ document.addEventListener('pointerdown',outside,true);
+ window.addEventListener('blur',blur);
  function showCommands(e){
   e.preventDefault();e.stopPropagation();
   requestPopup('menu');
@@ -164,14 +160,9 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   const item=e.target.closest('[data-command]');
   if(!item||popup!=='menu')return;
   const action=item.dataset.command;
-  if(host){
-   showPopup('');
-   post({type:'menu-action',action});
-  }else{
-   dismiss();
-   if(action==='hide'){hiddenByUser=true;el.hidden=true;back?.focus({preventScroll:true})}
-   else command?.(action);
-  }
+  dismiss();
+  if(action==='hide'){hiddenByUser=true;el.hidden=true;back?.focus({preventScroll:true})}
+  else command?.(action);
  });
  menu.addEventListener('keydown',e=>{
   const i=items.indexOf(document.activeElement);
@@ -220,7 +211,7 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   menu.setAttribute('aria-label',t('悬浮球菜单','Floating ball menu'));
   const labels=t(['重启','设置','隐藏','退出'],['Restart','Settings','Hide','Exit']);
   items.forEach((item,i)=>item.querySelector('span').textContent=labels[i]);
-  items[3].setAttribute('aria-description',host?t('退出洄川','Quit ReLethe'):t('退出悬浮模式，回到首页','Exit floating mode and return to Today'));
+  items[3].setAttribute('aria-description',t('退出悬浮模式，回到首页','Exit floating mode and return to Today'));
   get('.float-jot span').textContent=t('记录灵感瞬间','Capture an idea');
   if(back)back.querySelector('span').textContent=t('返回工作台','Open workbench');
   name(main,t('返回工作台','Open workbench'));name(close,t('收为悬浮球 (Esc)','Fold to ball (Esc)'));
@@ -234,11 +225,10 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   destination();controls();message(missing?t('原仓库已移除，请确认保存位置','Workspace removed. Check destination.'):'',missing);
   el.hidden=hiddenByUser;place();
  }
- function expand(value,notify=true){
+ function expand(value){
   showPopup('');
   open=value;panel.hidden=!open;ball.hidden=open;
   el.toggleAttribute('data-open',open);
-  if(notify)post({type:open?'expand':'fold'});
   place();
   if(open)text.focus({preventScroll:true});else ball.focus({preventScroll:true});
  }
@@ -260,7 +250,7 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   message(t('正在保存…','Saving…'));
   const data={type:'capture',text:text.value,dest,id:request};
   timeout=setTimeout(()=>complete({id:data.id,result:'timeout'}),6000);
-  try{if(host)post(data);else complete(save(data))}catch{complete({id:data.id,result:'error'})}
+  try{complete(save(data))}catch{complete({id:data.id,result:'error'})}
  }
  text.addEventListener('input',edited);
  select.addEventListener('change',()=>{dest=Number(select.value);destination();edited()});
@@ -268,7 +258,7 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
  close.addEventListener('click',()=>expand(false));
  main.addEventListener('click',()=>{
   if(restore)return restore();
-  expand(false);post({type:'restore'});
+  expand(false);
  });
  function escapePage(e){
   if(e.isComposing||e.key!=='Escape'||!workbench)return;
@@ -304,29 +294,26 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
    const r=node===ball&&popup?ball.getBoundingClientRect():el.getBoundingClientRect();
    drag={id:e.pointerId,startX:e.screenX,startY:e.screenY,x:e.clientX-r.left,y:e.clientY-r.top};
    node.setPointerCapture(e.pointerId);
-   if(host)post({type:'drag-start',x:drag.x,y:drag.y});
   });
   node.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return;
    if(!dragged&&Math.hypot(e.screenX-drag.startX,e.screenY-drag.startY)<4)return;
    dragged=true;
    if(popup)dismiss();
-   if(host)return post({type:'drag'});
    anchor=[e.clientX-drag.x+el.offsetWidth/2,e.clientY-drag.y+el.offsetHeight/2];
    place();
   });
   const release=e=>{
    if(!drag||drag.id!==e.pointerId)return;
    drag=null;
-   if(host)post({type:'drag-end'});
-   else if(dragged){
+   if(dragged){
     const r=el.getBoundingClientRect();
     anchor=[r.left+r.width/2,r.top+r.height/2];write(positionKey,anchor);
    }
   };
   for(const event of ['pointerup','pointercancel','lostpointercapture'])node.addEventListener(event,release);
  }
- if(!host)window.addEventListener('resize',place);
+ window.addEventListener('resize',place);
  function destroy(){
   if(workbench){
    document.removeEventListener('keydown',escapePage,true);back.remove();
@@ -337,35 +324,4 @@ function mountRiverCapture({save,host=null,restore=null,command=null}){
   document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',place);el.remove();
  }
  return {configure,complete,showPopup,fold:()=>expand(false,false),destroy};
-}
-
-if(document.documentElement.hasAttribute('data-capture-window')&&window===window.top&&
-   location.origin==='https://relethe.example'&&window.chrome?.webview){
- const host=window.chrome.webview,widget=mountRiverCapture({host});
- host.addEventListener('message',event=>{
-  if(typeof event.data!=='string')return;
-  let data;
-  try{data=JSON.parse(event.data)}catch{return}
-  if(data?.type==='widget-config')widget.configure(data);
-  if(data?.type==='widget-result')widget.complete(data);
-  if(data?.type==='widget-peek')widget.showPopup('peek',data.reverse);
-  if(data?.type==='widget-menu')widget.showPopup('menu',data.reverse,data.offset);
-  if(data?.type==='widget-unpeek')widget.showPopup('');
-  if(data?.type==='widget-fold')widget.fold();
- });
- // Report the WebView's true CSS scale. Window DPI alone can leave a
- // 350-pixel native surface with only 175 CSS pixels for the whole editor.
- let scale=window.devicePixelRatio||1,media;
- function observeScale(){
-  media?.removeEventListener('change',observeScale);
-  const next=window.devicePixelRatio||1;
-  if(next!==scale){
-   scale=next;host.postMessage(JSON.stringify({type:'scale',scale}));
-  }
-  media=window.matchMedia('(resolution: '+scale+'dppx)');
-  media.addEventListener('change',observeScale);
- }
- observeScale();
- window.addEventListener('resize',()=>{if(window.devicePixelRatio!==scale)observeScale()});
- host.postMessage(JSON.stringify({type:'ready',scale,cssWidth:innerWidth,cssHeight:innerHeight}));
 }

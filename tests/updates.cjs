@@ -102,7 +102,7 @@ test('a cancelled check and failed or mismatched update leave the page intact',a
 test('release script stamps the manifest and all script and stylesheet URLs idempotently',()=>{
  const stage=fs.mkdtempSync(path.join(tmpdir(),'relethe-'));
  try{
-  for(const file of ['dist/index.html','dist/widget.html','scripts/prepare-release.mjs']){
+  for(const file of ['dist/index.html','scripts/prepare-release.mjs']){
    fs.mkdirSync(path.dirname(path.join(stage,file)),{recursive:true});
    fs.copyFileSync(path.join(root,file),path.join(stage,file));
   }
@@ -111,8 +111,7 @@ test('release script stamps the manifest and all script and stylesheet URLs idem
   const page=fs.readFileSync(path.join(stage,'dist/index.html'),'utf8');
   assert.ok(page.includes(html('1.10.0')));
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(stage,'dist/version.json'),'utf8')),build('1.10.0'));
-  const widget=fs.readFileSync(path.join(stage,'dist/widget.html'),'utf8');
-  const assets=Array.from((page+widget).matchAll(/(?:src|href)="(\.\/[^"]+\.(?:js|css)[^"]*)"/g),m=>m[1]);
+  const assets=Array.from((page).matchAll(/(?:src|href)="(\.\/[^"]+\.(?:js|css)[^"]*)"/g),m=>m[1]);
   assert.ok(assets.length>1);assert.ok(assets.every(url=>/\.(?:js|css)\?v=1\.10\.0$/.test(url)));
   assert.throws(()=>run('v9.0.0-alpha'));
  }finally{fs.rmSync(stage,{recursive:true,force:true})}

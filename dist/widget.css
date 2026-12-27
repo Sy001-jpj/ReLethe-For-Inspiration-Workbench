@@ -3,8 +3,6 @@
  display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
 #alethe-river .river-size{margin-top:20px;padding-top:16px;border-top:var(--line);flex-wrap:wrap}
-#alethe-river .startup-size .hint{margin:4px 0 0;line-height:1.5;font-variant-numeric:tabular-nums}
-#alethe-river .startup-size button{flex:none;max-width:100%}
 #alethe-river .river-size .seg{flex-wrap:wrap}
 #alethe-river .river-size button{padding-inline:clamp(9px,1.1vw,16px)}
 #alethe-river .float-option .hint{margin:3px 0 0;line-height:1.55}
@@ -27,8 +25,6 @@ html[data-river-folded][data-theme=dark] body{background:radial-gradient(ellipse
 html[data-theme=dark] #river-return{background:#233834;color:#b8eee3;border-color:#35514e}
 #river-return:hover{box-shadow:0 2px 10px #0759521a}
 
-/* The same controls also run inside a separate, clipped Windows WebView. */
-html[data-capture-window],html[data-capture-window] body{margin:0;height:100%;overflow:hidden}
 #river-capture{
  --text:#112d2d;--muted:#586d6f;--rule:#dce9e8;--soft:#eef7f5;--action:#126e65;--on-action:white;
  --error:#ac3833;--panel:linear-gradient(155deg,#e1f7f3 0%,#f4fbfa 24%,white 53%);
@@ -49,9 +45,7 @@ html[data-capture-window],html[data-capture-window] body{margin:0;height:100%;ov
  width:min(448px,calc(100vw - 20px));height:min(320px,calc(100dvh - 20px));
  border-radius:22px;box-shadow:0 20px 52px #052e3221,0 3px 11px #052e3214;
 }
-#river-capture.floating-native{inset:0}
 #river-capture[data-open],#river-capture[data-peek]{container:river-widget / size}
-#river-capture.floating-native{ text-size-adjust:100%;-webkit-text-size-adjust:100% }
 #river-capture :is(button,textarea,select){font:inherit;color:inherit;letter-spacing:normal;border:none;background:none;margin:0;padding:0}
 #river-capture :is(button,select){cursor:pointer}
 #river-capture button:focus-visible,#river-capture label:focus-within{outline:2px solid var(--action);outline-offset:1px}
@@ -177,7 +171,7 @@ html[data-capture-window],html[data-capture-window] body{margin:0;height:100%;ov
  #river-capture .float-target,#river-capture button.float-save{height:30px}
 }
 
-/* The menu and the boat occupy two separate hit regions on Windows. */
+/* Keep menu and ball hit areas separate. */
 #river-capture[data-menu]{border-radius:0}
 #river-capture[data-menu] .float-ball{
  position:absolute;top:var(--ball-y,0px);right:0;width:56px;height:56px;

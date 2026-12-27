@@ -4,7 +4,7 @@ function createRiverBackups(ctx){
  const {db,key,T,esc,icon,box,B,primary,cancel,help,size,iso,dialog,modal,say,download,snapshot,ready}=ctx;
  const store=riverBackupStore();
  const preference='relethe:backup:auto',dirtyKey='relethe:backup:dirty',flash='relethe:backup:restored';
- let enabled=true,started=false,restoring=false,items=[],path='',pending='',prepared=null;
+ let enabled=true,started=false,restoring=false,items=[],prepared=null;
  let timer,scheduled=0,dirty=false,busy=false,failed=false,serial=Promise.resolve();
  const enqueue=fn=>{
   const run=()=>navigator.locks?navigator.locks.request('relethe-backup',fn):fn();
@@ -24,15 +24,9 @@ function createRiverBackups(ctx){
   if(last)return T('最近自动备份 ','Last automatic backup ')+date(last.time);
   return T('首次修改后自动备份','First backup after an edit');
  }
- function locationInfo(){
-  if(!store.desktop)return T('当前浏览器 · 本地存储','Current browser · Local storage');
-  return path||T('正在读取数据目录…','Reading data folder…');
- }
  function info(){
-  return `<div class="vault-path">${esc(locationInfo())}</div>`+
-   (pending?help(T('下次启动时复制到 ','Copying on next launch to ')+pending)+B('vault-unschedule',T('取消更改','Cancel change')):'')+
-   help(store.desktop?T('备份保存在数据目录下的 Backups 文件夹。','Backups are saved in the Backups subfolder.'):
-     T('自动备份仅保存在当前浏览器。清除网站数据前，请将备份导出到电脑。','Clearing site data also deletes local backups. Export a copy to your computer first.'));
+  return `<div class="vault-path">${T('当前浏览器 · 本地存储','Current browser · Local storage')}</div>`+
+   help(T('自动备份仅保存在当前浏览器。清除网站数据前，请将备份导出到电脑。','Clearing site data also deletes local backups. Export a copy to your computer first.'));
  }
  function html(){
   return box(T('数据存储与备份','Storage & backups'),`
@@ -47,7 +41,7 @@ function createRiverBackups(ctx){
      <input type="file" id="vault-file" accept=".json,application/json" hidden>
     </section>
     <section class="vault-part"><h3>${T('数据目录','Data location')}</h3><div class="vault-info">${info()}</div>
-    <div class="vault-actions">${store.desktop?B('vault-open',T('打开数据目录','Open data folder'),'folder-open')+B('vault-choose',T('更改位置','Change location')):''}${B('storage',T('存储用量','Storage usage'))}${B('markdown',T('导出想法 Markdown','Export ideas as Markdown'),'file-text')}</div>
+    <div class="vault-actions">${B('storage',T('存储用量','Storage usage'))}${B('markdown',T('导出想法 Markdown','Export ideas as Markdown'),'file-text')}</div>
     </section>
    </div>`,'hard-drive');
  }
@@ -61,8 +55,6 @@ function createRiverBackups(ctx){
  }
  function update(data){
   if(data.items)items=data.items;
-  if(data.root)path=data.root;
-  if(data.pending!==undefined)pending=data.pending;
   paint();
  }
  async function refresh(){
@@ -134,7 +126,7 @@ function createRiverBackups(ctx){
   modal(T('备份历史','Backup history'),'vault-list',
    help(T('保留 7 份每日备份和 3 份恢复前副本。备份含个人内容，请妥善保管。','Keeps 7 daily backups and 3 pre-restore copies. Keep these private.'))+
    (body||`<div class="vault-empty">${T('暂无备份记录','No saved backups yet')}</div>`),
-   (store.desktop?B('vault-history',T('打开备份文件夹','Open backup folder'),'folder-open'):'')+B('close',T('关闭','Close')));
+   B('close',T('关闭','Close')));
  }
  const invalid=()=>T('无法读取完整备份。请使用洄川导出的 JSON，并检查文件是否损坏、缺少附件或版本不兼容。','Cannot read this workbench. Check for an invalid or incomplete backup, missing attachments or an incompatible version.');
  function counts(data){
@@ -226,9 +218,6 @@ function createRiverBackups(ctx){
     if(k==='vault-save')download(new Blob([raw],{type:'application/json'}),id);
     else await preview(raw,id);
     return;
-   }
-   if(store.desktop&&['vault-choose','vault-open','vault-history','vault-unschedule'].includes(k)){
-    update(await store.send(k.slice(6)));
    }
   }catch(e){
    say(e.detail||(k==='vault-use'?invalid():T('无法读写备份，请检查目录权限和可用空间。','Cannot access backups. Check permissions and available storage.')));

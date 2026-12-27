@@ -979,12 +979,12 @@
   const privacy=key==='privacy';
   const sections=privacy?[
    [T('个人信息','Your profile'),T('你在「个人空间」填写的昵称和账户名仅用于本机显示。','Your nickname and ReLethe account name are for local display.')],
-   [T('本机存储','Local storage'),T('想法、草稿、对话、设置和归档副本保存在本机。桌面版的数据目录可在设置中查看。洄川可以记住你选择的文件夹，按授权读取素材、写入图片或导出笔记。','Ideas, drafts, chats, settings and archived copies stay on this device. See Settings for the desktop data folder. ReLethe can remember folders you choose and use your permission to read materials, write images or export notes.')],
+   [T('本机存储','Local storage'),T('想法、草稿、对话、设置和归档副本保存在本机。洄川可以记住你选择的文件夹，按授权读取素材、写入图片或导出笔记。','Ideas, drafts, chats, settings and archived copies stay on this device. ReLethe can remember folders you choose and use your permission to read materials, write images or export notes.')],
    [T('链接与模型服务','Links and models'),T('导入链接时，浏览器可能访问原网页。默认使用本地规则。接入模型后，发起对话或生成内容会将相关想法、提示词或近期对话发送给你选择的服务商。API 密钥仅在本页使用，不写入备份。','Importing a link may contact its website. Local rules are the default. When you connect a model and start a chat or generate content, the selected provider receives relevant ideas, prompts or recent messages. API keys stay in page memory and are excluded from backups.')],
    [T('正文图片','Card images'),T('正文图片保存在本机。为仓库选择图片文件夹后，保存卡片时会把图片写入该文件夹。移除图片不会删除磁盘文件。','Images stay on this device. If you select a folder, saving a card also writes copies to it. Removing images does not delete disk files.')],
    [T('组件与笔记代码','Components and code'),T('UI Blocks 的组件源码保存在本机，并会包含在数据备份中。只预览你信任的代码。笔记中的代码块只保存和展示文本。','UI Blocks stores your source files on this device and includes them in data backups. Only preview code you trust. Code blocks in notes are saved and displayed as text.')],
-   [T('版本检测','Version checks'),T('点击「检测新版本」会读取本站的版本信息。配置了 GitHub 发布仓库时，还会访问 GitHub 查询版本号。文献、个人资料和库内内容不会随检测请求发送。','Checking for updates reads the site manifest and, if configured, the public GitHub release. Your references, profile and library data are not sent with the check.')],
-   [T('备份与清除','Backup and removal'),T('默认开启自动备份，恢复前另存副本。桌面版保存在数据目录的 Backups 文件夹内，网页版保存在当前浏览器。备份是含私人内容的明文 JSON。清除浏览器数据前请先导出，分享项目时请排除数据目录和备份。','Backups are on by default. A separate copy is saved before each restore. Desktop saves in Backups, web saves in the browser. Export before clearing site data. These plain JSON files contain private data. Keep backups and profiles out of shared projects.')]
+   [T('版本检测','Version checks'),T('网页版会读取本站版本，按配置查询 GitHub。文献、个人资料和库内内容不会随检测请求发送。','Web checks the site manifest and optionally GitHub. Your references, profile and library data are not sent with the check.')],
+   [T('备份与清除','Backup and removal'),T('默认开启自动备份，恢复前另存副本。网页版保存在当前浏览器。备份是含私人内容的明文 JSON。清除浏览器数据前请先导出，分享项目时请排除数据目录和备份。','Backups are on by default. A separate copy is saved before each restore. Web backups stay in your browser. Export before clearing site data. These plain JSON files contain private data. Keep backups and profiles out of shared projects.')]
   ]:[
    [T('个人空间','Personal space'),T('点击侧栏底部的头像，即可修改个人资料、检测新版本或查看帮助。','Select your avatar in the sidebar to edit your profile, check for updates or view help.')],
    [T('自定义可用时间','Custom time'),T('在首页右上角选择「自定义」，输入分钟数。洄川会根据可用时间推荐下一步。','Choose Custom on the home page and enter the minutes you have. Suggestions adapt to your available time.')],
@@ -995,7 +995,7 @@
   const date=privacy?T('更新于 ','Updated ')+currentDate:'<time datetime="2026-12-20">'+T('2026 年 12 月 20 日','December 20, 2026')+'</time>';
   const release=currentDate+list([
    [T('自动备份与恢复','Backup and restore'),T('在「个人空间 → 设置 → 数据存储与备份」导入旧版 JSON 或选择历史备份，即可恢复完整工作台。确认前可对比数量，恢复前自动保留当前副本。','Restore the full workbench from a JSON file or the backup history in Settings. Review counts before confirming. A copy of the current desk is saved first.')],
-   [T('桌面版数据目录','Desktop data folder'),T('优先在 D 盘创建 ReLetheData。你可以在设置中查看或更改目录，重启后生效。','Desktop prefers ReLetheData on drive D. View or change the folder in Settings. Changes take effect on restart.')]
+   [T('收藏','Favorites'),T('星标想法、分享库和收藏资料可在同一页按标签检索。','Find starred ideas, shared libraries and saved resources together by tag.')]
   ])+'<time datetime="2026-12-22">'+T('2026 年 12 月 22 日','December 22, 2026')+'</time>'+list([
    [T('对话完成提醒','Chat notifications'),T('回复完成后，在左下角点击「查看详情」回到这条回复。可在设置里预览或关闭提醒。','Select View details in the lower-left alert to return to the reply. Preview or turn off alerts in Settings.')],
    [T('下载笔记','Download notes'),T('在笔记卡片或编辑页下载单篇 Markdown，正文、图片和代码会一起保存。可在编辑页底部为当前仓库设置下载目录。','Download a Markdown file from a note card or the editor, including images and code. Set a download folder for each workspace at the bottom of the editor.')],
@@ -1013,7 +1013,7 @@
    [T('模型选择','Model pool'),T('在「我的工作台」上方打开常用模型的开关。点击名称配置接口，再到「AI 对话」选择要用的模型。对话、大纲和教程共用这项选择。','Enable models above Workspaces and click a name to set up its connection. Pick one in AI chat for conversations, outlines and tutorials.')],
    [T('图文卡片','Images in cards'),T('正文支持粘贴图片。每个仓库可指定本地图片文件夹。索引关联的两组列表可分别滚动查看。','Paste images into your cards, set a local folder per workspace and scroll the two lists in Links independently.')],
    [T('素材知识库','Material libraries'),T('在素材库中创建知识库，可批量整理文件和参考资料。点击工作台的「参考文献」即可从本地导入文件。','Create libraries to organize files and references in bulk. Import files directly from the References tab in any workspace.')],
-   [T('版本更新','App updates'),T('个人空间新增「检测新版本」。新版就绪后，点击「自动更新」即可刷新工作台。','Check for a new version from Personal space, then update to reload the workspace.')],
+   [T('版本更新','App updates'),T('在个人空间点「检测新版本」。新版就绪后，点「自动更新」刷新当前页面。','Check for updates from Personal space. Choose Update now to reload the new version from your original site.')],
    [T('置顶与推荐','Pins and recommendations'),T('在侧栏选择仓库置顶。首页从自己的工作台里推荐近期想法，优先考虑未完成的下一步、可用时间和置顶仓库。卡片配图跟随仓库类型。','Pin workspaces in the sidebar. Recommendations use open tasks, time, pins and recent edits. Images follow the workspace type.')],
    [T('标签与检索','Tags and search'),T('打开想法，在「选择标签」里自定义彩色标签。前往「索引关联」的检索库，输入关键词或点选标签即可查找。','Choose colored tags in any idea. In Connections, search the library with keywords or select tags.')],
    [document.title,T('让流入忘川的灵感逆流而归。Lethe 是遗忘之川，在洄川的名字里，Re 表达了对遗忘的否定。','Let ideas drift back from the river of forgetfulness. In our name, Re turns the current of Lethe back towards memory.')],

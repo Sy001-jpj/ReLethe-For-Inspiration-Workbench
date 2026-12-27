@@ -1,6 +1,6 @@
 'use strict';
 
-// The envelope extends v1.0.15 JSON. Standalone UI Blocks, shares and path
+// The envelope extends earlier workbench JSON. Standalone UI Blocks, shares and path
 // references are never treated as a full backup or read from the filesystem.
 const riverFileDb=generation=>generation?'alethe-files-'+generation:'alethe-files';
 const riverArchive=(()=>{
