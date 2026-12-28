@@ -9,7 +9,7 @@
 
 **管理零散的灵感，使其变成做得出来的作品。**
 
-ReLethe 是一款面向独立创作者的本地优先灵感工作台。开发游戏、剪辑视频、撰写论文时，可以把想法、笔记、素材和参考文献放进同一个工作台，再从卡片里的「下一步」开始行动。
+ReLethe 是一款面向独立创作者的本地优先灵感工作台。开发游戏、剪辑视频、撰写论文、vibe coding、创作数字交互产品设计或是给正在看的书籍、电影、音乐剧写评论时，可以把想法、笔记、素材和参考文献放进同一个工作台，再从卡片里的「下一步」开始行动。
 
 [下载 Windows x64 桌面版](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/download/v1.0.3/ReLethe-v1.0.3-Windows-x64.zip) · [查看 v1.0.3 发布说明](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/tag/v1.0.3) · [反馈问题](https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/issues)
 
