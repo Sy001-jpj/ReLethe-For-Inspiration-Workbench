@@ -25,6 +25,7 @@ html[data-river-folded][data-theme=dark] body{background:radial-gradient(ellipse
 html[data-theme=dark] #river-return{background:#233834;color:#b8eee3;border-color:#35514e}
 #river-return:hover{box-shadow:0 2px 10px #0759521a}
 
+/* The same controls also run inside a separate, clipped Windows WebView. */
 #river-capture{
  --text:#112d2d;--muted:#586d6f;--rule:#dce9e8;--soft:#eef7f5;--action:#126e65;--on-action:white;
  --error:#ac3833;--panel:linear-gradient(155deg,#e1f7f3 0%,#f4fbfa 24%,white 53%);
@@ -171,7 +172,7 @@ html[data-theme=dark] #river-return{background:#233834;color:#b8eee3;border-colo
  #river-capture .float-target,#river-capture button.float-save{height:30px}
 }
 
-/* Keep menu and ball hit areas separate. */
+/* The menu and the boat occupy two separate hit regions on Windows. */
 #river-capture[data-menu]{border-radius:0}
 #river-capture[data-menu] .float-ball{
  position:absolute;top:var(--ball-y,0px);right:0;width:56px;height:56px;

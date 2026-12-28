@@ -158,7 +158,8 @@
   labelSplitter();syncFold();
   const item=([k,g,l,n])=>`<button type="button" class="ar-nav" data-open="${k}" title="${esc(l)}" aria-label="${esc(l)}" ${current===k?'aria-current="page"':''}>${icon(g)}<span>${esc(l)}</span>${n==null?'':`<span class="ar-count">${n}</span>`}</button>`;
   $('.ar-tabs').innerHTML=item(['today','house',T('今天','Today')])+item(['assets','folder-closed',T('素材库','Materials')])+item(['blocks','blocks','UI Blocks'])+
-   item(['saved','bookmark',T('收藏','Favorites')]);
+   item(['saved','bookmark',T('收藏','Favorites')])+
+   item(['reviews','book-heart',T('书影音评论库','Reviews')]);
   closePopup();
   const spaces=listSpaces(),pinned=spaces.filter(({s})=>s.pinnedAt),others=spaces.filter(({s})=>!s.pinnedAt);
   $('#pin-title').textContent=T('置顶','Pinned');
@@ -400,6 +401,7 @@
   if(dialog.querySelector('[data-mode=version]'))versions.cancel();
   if(dialog.querySelector('[data-mode^="ub-"]'))blocks.dispose();
   dialog.querySelector('form')?.pictures?.dispose();
+  reviews.dispose(dialog);
   dropPreview();dialog.close();dialog.innerHTML='';dirty=false;editing='';rows=[];document.body.classList.remove('modal-open');
   if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});
  }
@@ -439,10 +441,10 @@
   return [...counts.values()].sort((a,b)=>b.n-a.n);
  }
 
- // Ideas, shared libraries and saved resources share one tag palette.
+ // Ideas, reviews, shared libraries and saved resources share one tag palette.
  let pickerDraft;
  function startTags(x){
-  const options=uniqueTags([...x.tags,...tagCounts([...active(),...db.savedLibraries,...(db.resources||[])]).map(t=>t.name),...(db.tagLibrary||[]).map(t=>t.name)]);
+  const options=uniqueTags([...x.tags,...tagCounts([...active(),...db.savedLibraries,...(db.resources||[]),...(db.reviews||[])]).map(t=>t.name),...(db.tagLibrary||[]).map(t=>t.name)]);
   pickerDraft={options,selected:uniqueTags(x.tags),changes:new Map(),touched:false,editKey:'',tone:tones[options.size%tones.length][0]};
  }
  const draftColor=k=>pickerDraft.changes.get(k)||colorFor(k);
@@ -991,9 +993,11 @@
    [T('侧栏与仓库','Sidebar and workspaces'),T('点击 ReLethe 旁的箭头折叠侧栏，再点纸船下方的箭头展开。拖动侧栏边缘调整宽度，双击恢复默认。点击仓库旁的「…」，可以置顶、编辑、打开文件夹或移除项目。','Use the arrow next to ReLethe to collapse the sidebar and the one below the boat to expand it. Drag its edge to resize or double-click to reset it. Use the workspace menu to pin, edit, open a folder or remove a project.')]
   ];
   const list=items=>items.map(([h,p])=>'<section><h3>'+esc(h)+'</h3><p>'+esc(p)+'</p></section>').join('');
-  const currentDate='<time datetime="2026-12-27">'+T('2026 年 12 月 27 日','December 27, 2026')+'</time>';
+  const currentDate='<time datetime="2026-12-28">'+T('2026 年 12 月 28 日','December 28, 2026')+'</time>';
   const date=privacy?T('更新于 ','Updated ')+currentDate:'<time datetime="2026-12-20">'+T('2026 年 12 月 20 日','December 20, 2026')+'</time>';
   const release=currentDate+list([
+   [T('书影音评论库','Reviews'),T('在「收藏」下方打开评论库。点击模块筛选，点「写评论」保存正文、图片、链接、索引标签和注释。再次点击模块可查看全部评论。','Open Reviews below Favorites. Select a category, then choose Write review to save text, images, a link, tags and notes. Select the same category again to see all reviews.')],
+  ])+'<time datetime="2026-12-27">'+T('2026 年 12 月 27 日','December 27, 2026')+'</time>'+list([
    [T('自动备份与恢复','Backup and restore'),T('在「个人空间 → 设置 → 数据存储与备份」导入旧版 JSON 或选择历史备份，即可恢复完整工作台。确认前可对比数量，恢复前自动保留当前副本。','Restore the full workbench from a JSON file or the backup history in Settings. Review counts before confirming. A copy of the current desk is saved first.')],
    [T('收藏','Favorites'),T('星标想法、分享库和收藏资料可在同一页按标签检索。','Find starred ideas, shared libraries and saved resources together by tag.')]
   ])+'<time datetime="2026-12-22">'+T('2026 年 12 月 22 日','December 22, 2026')+'</time>'+list([
@@ -1690,7 +1694,7 @@
  async function getFile(id){
   const file=await fileTx('readonly',s=>s.get(id));if(!file)throw Error();return file;
  }
- const allPhotos=(data=db)=>[...data.ideas,...data.pages].flatMap(x=>x.images||[]);
+ const allPhotos=(data=db)=>[...data.ideas,...data.pages,...data.reviews].flatMap(x=>x.images||[]);
  async function photoDataURL(id,pending){
   const file=pending??await getFile(id);
   return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
@@ -1718,7 +1722,7 @@
  }
  function storageInfo(){
   const total=[...db.files,...allPhotos(),...db.uiBlocks].reduce((s,x)=>s+(x.size||0),0);
-  modal(T('数据目录','Data storage'),'info',box('localStorage',help(T('工作台、想法、笔记、对话与索引','Workspaces, ideas, notes, chats and links')+' · '+size(new Blob([JSON.stringify(db)]).size)),'database')+
+  modal(T('数据目录','Data storage'),'info',box('localStorage',help(T('工作台、想法、笔记、评论、对话与索引','Workspaces, ideas, notes, reviews, chats and links')+' · '+size(new Blob([JSON.stringify(db)]).size)),'database')+
    box(T('本地文件 · IndexedDB','Local files · IndexedDB'),help(T('文件副本（含回收站与 UI Blocks）','Files including trash and UI Blocks')+' · '+size(total)),'hard-drive')+
    help(T('此处统计工作台正文与本地副本，不含备份历史。','Includes workbench records and local copies. Backup history is counted separately.')),B('close',T('关闭','Close')));
  }
@@ -1897,7 +1901,7 @@
  const noteDownloads=createRiverNoteDownloads({db,T,esc,icon,paint,ids,persist,fileTx,photoDataURL,download,say});
  const books=createRiverNotebooks({db,visible,ids,persist,panel,dialog,T,esc,iso,icon,B,primary,mini,submit,cancel,noteDownloads,
   field,val,opts,modal,close,render,say,go,area,destPage,spaceName,empty,pictures,saveIdea,trash});
- window.addEventListener('beforeunload',e=>{if(books.hasChanges()){e.preventDefault();e.returnValue=true}});
+ window.addEventListener('beforeunload',e=>{if(books.hasChanges()||dirty&&dialog.querySelector('[data-mode=review-editor]')){e.preventDefault();e.returnValue=true}});
  const versions=createRiverUpdates({T,esc,icon,modal,dialog,primary,B,say,paint});
  const calendar=createRiverCalendar({db,panel,dialog,$,T,esc,iso,ids,icon,B,mini,field,memo,pick,val,cancel,submit,modal,close,render,go,persist,say,download});
  let reminderDay=iso();
@@ -1922,10 +1926,12 @@
  }
  const blocks=createRiverBlocks({db,root,dialog,$,T,esc,ids,icon,B,primary,mini,field,opts,segment,title,submit,cancel,
   modal,close,paint,render,say,dirty:()=>{dirty=true},download,iso,fileTx,persist});
- const favorites=createRiverFavorites({db,active,spaceName,download,iso,pub,segment,$,dialog,T,icon,B,primary,mini,esc,title,empty,box,help,
+ const libraryContext={db,iso,$,dialog,T,icon,B,primary,mini,esc,title,empty,box,help,
   field,memo,pick,val,cancel,submit,modal,
   close,render,paint,say,go,ids,urlOf,fold,tagKey,tagChip,tagCounts,startTags,tagHead,tagPreview,persist,saveWithTags,
-  selectedTags:()=>[...pickerDraft.selected.values()]});
+  selectedTags:()=>[...pickerDraft.selected.values()]};
+ const favorites=createRiverFavorites({...libraryContext,active,spaceName,download,pub,segment});
+ const reviews=createRiverReviews({...libraryContext,panel,pictures,fileTx,getFile});
  backups=createRiverBackups({db,key,T,esc,icon,box,B,primary,cancel,help,size,iso,dialog,modal,say,download,
   snapshot:makeSnapshot,ready:()=>stored&&!pendingChat.size&&!books.hasChanges()});
  function page(){
@@ -1943,14 +1949,15 @@
    case 'blocks':return blocks.html();
    case 'all':return title(T('全部项目','All projects'),T('查看所有工作台的想法。','Ideas from every workspace.'),'layers')+ideaList(projects());
    case 'saved':return favorites.html();
+   case 'reviews':return reviews.html();
    case 'search':{
     const q=search.value.trim().toLowerCase();
-    const saved=favorites.results(q),notes=books.results(q),ui=blocks.results(q);
+    const saved=favorites.results(q),reviewHits=reviews.results(q),notes=books.results(q),ui=blocks.results(q);
     // Matching starred ideas already have a card in Favorites. Keep one result per idea.
     const hits=[...active().filter(x=>!saved.starIds.has(x.id)),...files()].filter(x=>[x.title,x.summary,x.body,x.path,x.url,materials.name(x),x.tags?.join(' '),spaceName(x.a),x.plan?.title,x.steps?.flat().join(' '),x.records?.map(r=>r.name+' '+r.body).join(' ')].join(' ').toLowerCase().includes(q));
-    const total=hits.length+saved.count+notes.count+ui.count;
-    return title(T('搜索结果','Results'),T('共 '+total+' 项',total+' results'),'search')+saved.html+notes.html+ui.html+
-     (hits.length?box('',hits.map(x=>row(x)).join('')):total?'':empty(T('没有找到相关灵感、笔记、素材、组件或收藏。','No matching ideas, notes, materials, blocks or resources.'),'search'));
+    const total=hits.length+saved.count+reviewHits.count+notes.count+ui.count;
+    return title(T('搜索结果','Results'),T('共 '+total+' 项',total+' results'),'search')+saved.html+reviewHits.html+notes.html+ui.html+
+     (hits.length?box('',hits.map(x=>row(x)).join('')):total?'':empty(T('没有找到相关灵感、笔记、素材、组件、收藏或评论。','No matching ideas, notes, materials, blocks, resources or reviews.'),'search'));
    }
    default:return '';
   }
@@ -1961,6 +1968,7 @@
   $('.ar-main').dataset.page=current;
   blocks.stop(panel);
   panel.innerHTML=home.hidden?page():'';
+  reviews.mount(panel);
   if(current==='blocks')blocks.mount();
   if(current==='settings')backups.paint();
   books.mount();
@@ -1976,6 +1984,7 @@
   if(k!=='index'&&k!=='search')library=freshIndex();
   if(k==='assets'&&current!=='search')materials.reset();
   if(k==='saved'&&current!=='search')favorites.reset();
+  if(k==='reviews'&&current!=='search')reviews.reset();
   toast.hidden=true;current=k;
   if(area()>=0&&!inView({a:area()}))current='today';
   render();
@@ -2023,6 +2032,7 @@
   switch(f.dataset.mode){
    case 'cal-edit':case 'cal-settings':return calendar.save(f);
    case 'res-editor':return favorites.save(f);
+   case 'review-editor':return reviews.save(f);
    case 'saved-editor':return favorites.shared.save(f);
    case 'saved-export':return favorites.shared.exportShare(f);
    case 'profile':return saveProfile(f);
@@ -2058,6 +2068,7 @@
   if(k.startsWith('book-'))return books.action(k,id,b);
   if(k.startsWith('vault-'))return backups.action(k,id,b);
   if(k.startsWith('res-'))return favorites.action(k,id,b,j);
+  if(k.startsWith('review-'))return reviews.action(k,id,b);
   if(k.startsWith('ub-'))return blocks.action(k,id,b);
   if(k.startsWith('kb-'))return materials.action(k,id,b);
   if(k.startsWith('saved-'))return favorites.shared.action(k,id,b);
@@ -2200,6 +2211,7 @@
  root.addEventListener('input',e=>{
   const el=e.target,f=el.form;
   if(el.id==='res-query')return favorites.input(el);
+  if(el.id==='review-query')return reviews.input(el);
   if(f?.dataset.mode==='ub-edit'||el.id==='ub-query')return blocks.input(el);
   if(f?.dataset.mode==='profile'){
    el.removeAttribute('aria-invalid');
@@ -2220,7 +2232,7 @@
   if(el.id==='rel-search')return updateRel();
   if(el.name==='rel')updateRel();
   if(el.name==='plan'&&f?.dataset.mode==='idea')f.elements.done.checked=false;
-  if(['book-folder','idea','ref','space','cal-edit','cal-settings','saved-editor','res-editor','model-edit'].includes(f?.dataset.mode))dirty=true;
+  if(['book-folder','idea','ref','space','cal-edit','cal-settings','saved-editor','res-editor','review-editor','model-edit'].includes(f?.dataset.mode))dirty=true;
   if(f?.dataset.mode==='space'&&el.name==='desc')$('#desc-count').textContent=el.value.length+' / '+el.maxLength;
   if(f?.dataset.mode==='import'&&el.name!=='note'){f.dataset.stamp='';rows=[];$('#results').innerHTML=help(T('点「扫描」更新导入预览。','Scan to update results.'))}
   if(el.id==='width-control')return sizeRail(+el.value);

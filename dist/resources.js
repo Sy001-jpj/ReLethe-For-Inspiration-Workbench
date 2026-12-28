@@ -7,18 +7,11 @@ function createResourceStore({db,active=()=>[],spaceName=()=>'',ids,urlOf,fold,t
  if(!Array.isArray(db.resources))db.resources=[];
  const get=id=>db.resources.find(x=>x.id===id);
  const linkKind=k=>k==='web'||k==='video';
- function address(input){
-  const raw=input.trim();
-  if(!raw)return '';
-  if(/^https?:\/\//i.test(raw))return urlOf(raw)?raw:'';
-  if(/^[^\s/:?#]+\.[^\s/:?#]+(?::\d+)?(?:[/?#]|$)/u.test(raw)&&urlOf('https://'+raw))return 'https://'+raw;
-  return '';
- }
  function write(data,id=''){
   const previous=db.resources,old=id&&get(id);
   if(id&&!old)return {error:'missing'};
   if(!kinds.includes(data.kind))return {error:'kind'};
-  const url=address(data.url),kind=data.kind;
+  const url=riverLibraryAddress(data.url,urlOf),kind=data.kind;
   if(!url&&(data.url.trim()||linkKind(kind)))return {error:'url'};
   const body=data.body.trim()?data.body:'';
   if(!body&&(!url||kind==='prompt'))return {error:kind==='prompt'?'prompt':'content'};
@@ -50,29 +43,85 @@ function createResourceStore({db,active=()=>[],spaceName=()=>'',ids,urlOf,fold,t
   const stamp=x=>x.modified||x.starredAt||x.created||0;
   return [...db.resources,...libraries,...stars].sort((a,b)=>stamp(b)-stamp(a));
  }
- function filter({kind='',tag='',q='',labels={}}={},list=items()){
-  const terms=fold(q).split(/\s+/u).filter(Boolean);
-  return list.filter(x=>{
-   if(kind&&x.kind!==kind)return false;
-   if(tag===null?x.tags.length:tag&&!x.tags.some(t=>tagKey(t)===tag))return false;
-   if(!terms.length)return true;
-   const text=fold([x.title,x.summary,x.body,x.note,x.url,x.kind,labels[x.kind],x.owner,x.workspace,
-    x.share?.title,...x.tags,...x.tags.map(t=>'#'+t)].join(' '));
-   let inner;
-   return terms.every(t=>{
-    if(text.includes(t))return true;
-    if(!x.share)return false;
-    inner??=fold(x.share.ideas.map(i=>[i.title,i.summary,i.body].join(' ')).join(' '));
-    return inner.includes(t);
-   });
-  });
- }
+ const filter=(options,list=items())=>riverLibraryFilter(options,list,fold,tagKey);
  return {kinds,types,linkKind,get,write,remove,items,filter};
+}
+
+function riverLibraryAddress(input,urlOf){
+ const raw=input.trim();
+ if(!raw)return '';
+ if(/^https?:\/\//i.test(raw))return urlOf(raw)?raw:'';
+ if(/^[^\s/:?#]+\.[^\s/:?#]+(?::\d+)?(?:[/?#]|$)/u.test(raw)&&urlOf('https://'+raw))return 'https://'+raw;
+ return '';
+}
+
+function riverLibraryFilter({kind='',tag='',q='',labels={}}={},list,fold,tagKey){
+ const terms=fold(q).split(/\s+/u).filter(Boolean);
+ return list.filter(x=>{
+  if(kind&&x.kind!==kind)return false;
+  if(tag===null?x.tags.length:tag&&!x.tags.some(t=>tagKey(t)===tag))return false;
+  if(!terms.length)return true;
+  const text=fold([x.title,x.summary,x.body,x.note,x.url,x.kind,labels[x.kind],x.owner,x.workspace,
+   x.share?.title,...x.tags,...x.tags.map(t=>'#'+t)].join(' '));
+  let inner;
+  return terms.every(t=>{
+   if(text.includes(t))return true;
+   if(x.kind!=='library'||!x.share)return false;
+   inner??=fold(x.share.ideas.map(i=>[i.title,i.summary,i.body].join(' ')).join(' '));
+   return inner.includes(t);
+  });
+ });
+}
+
+// Favorites and reviews share controls and search rules, but filter different lists.
+function createRiverLibraryUI(ctx,prefix,glyph,selectedTag){
+ const {T,icon,esc,tagKey,tagChip,tagCounts,dialog,close,modal,memo,say,B}=ctx;
+ const typeIcon=k=>'<span class="res-icon" data-kind="'+k+'">'+icon(glyph[k])+'</span>';
+ function chips(list,clickable=true){
+  return list.map(t=>clickable?`<button type="button" data-open="${prefix}-tag" data-tag="${esc(tagKey(t))}" aria-pressed="${selectedTag()===tagKey(t)}">${tagChip(t)}</button>`:tagChip(t)).join('');
+ }
+ function link(x,full=false){
+  if(!x.url||!ctx.urlOf(x.url))return '';
+  return `<a class="res-link" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}" title="${esc(x.url)}">
+   <span>${esc(full?x.url:new URL(x.url).hostname)}</span>${icon('arrow-up-right')}</a>`;
+ }
+ function categoryButtons(types,all,kind,labels){
+  const counts={all:all.length};
+  for(const x of all)counts[x.kind]=(counts[x.kind]||0)+1;
+  return types.map(k=>`<button data-open="${prefix}-kind:${k}" data-kind="${k}" type="button" aria-pressed="${(kind||'all')===k}">
+    ${typeIcon(k)}<span>${labels[k]}</span><small>${counts[k]||0}</small></button>`).join('');
+ }
+ function tagFilters(scope,tag){
+  const tags=tagCounts(scope).map(t=>t.name);
+  const untagged=scope.some(x=>!x.tags.length);
+  if(tag===null?!untagged:tag&&!tags.some(t=>tagKey(t)===tag))tag='';
+  const filters=tags.length?`<div class="res-tags" role="group" aria-label="${T('索引标签','Tags')}">
+   <b>${T('索引标签','Tags')}</b>
+   <button class="res-any" type="button" data-open="${prefix}-tag" data-tag="" aria-pressed="${tag===''}">${T('全部','All')}</button>
+   <div class="res-chips">${chips(tags)}</div>
+   ${untagged?`<button class="res-any" type="button" data-open="${prefix}-tag" aria-pressed="${tag===null}">${T('未分类','Untagged')}</button>`:''}</div>`:'';
+  return {tag,html:filters};
+ }
+ async function copy(text){
+  if(!text)return;
+  try{await navigator.clipboard.writeText(text);say(T('已复制','Copied'));return}catch{}
+  // File URLs and some embedded browsers can deny Clipboard API access.
+  const area=document.createElement('textarea'),active=document.activeElement;
+  area.value=text;area.readOnly=true;area.style.cssText='position:fixed;left:-9999px;top:0';
+  (dialog.open?dialog:document.body).append(area);
+  let copied=false;
+  try{area.select();copied=document.execCommand('copy')}catch{}finally{area.remove();active?.focus({preventScroll:true})}
+  if(copied)return say(T('已复制','Copied'));
+  if(dialog.open)close(true);
+  modal(T('手动复制','Copy manually'),prefix+'-manual',memo(T('按 Ctrl+C 或 ⌘C 复制','Press Ctrl+C or ⌘C to copy'),'manual','','',7),B('close',T('完成','Done')));
+  const target=dialog.querySelector('textarea');target.value=text;target.readOnly=true;target.select();
+ }
+ return {typeIcon,chips,link,categoryButtons,tagFilters,copy};
 }
 
 function createRiverFavorites(ctx){
  const {$,dialog,T,icon,B,primary,mini,esc,title,empty,box,field,memo,pick,val,cancel,submit,modal,
-  close,render,paint,say,go,tagKey,tagChip,tagCounts,startTags,tagHead,tagPreview,selectedTags}=ctx;
+  close,render,paint,say,go,tagKey,startTags,tagHead,tagPreview,selectedTags}=ctx;
  const store=createResourceStore(ctx);
  const shared=createSharedLibraries(ctx,reveal);
  const names=()=>({all:T('全部','All'),prompt:'Prompt',skill:'Skill',design:'Design',web:T('网址收藏','Websites'),
@@ -84,7 +133,7 @@ function createRiverFavorites(ctx){
  let kind='',tag='',q='';
  const reset=()=>{kind='';tag='';q=''};
  const count=n=>T(n+' 条',n+(n===1?' item':' items'));
- const typeIcon=k=>'<span class="res-icon" data-kind="'+k+'">'+icon(glyph[k])+'</span>';
+ const {typeIcon,chips,link,copy,tagFilters,categoryButtons}=createRiverLibraryUI(ctx,'res',glyph,()=>tag);
  // Keep useful filters after editing, clearing only those hiding the saved item.
  function reveal(type,id){
   if(kind&&kind!==type)kind=type;
@@ -92,19 +141,11 @@ function createRiverFavorites(ctx){
   if(!store.filter({tag},selected).length)tag='';
   if(!store.filter({q,labels:names()},selected).length)q='';
  }
- function chips(list,clickable=true){
-  return list.map(t=>clickable?`<button type="button" data-open="res-tag" data-tag="${esc(tagKey(t))}" aria-pressed="${tag===tagKey(t)}">${tagChip(t)}</button>`:tagChip(t)).join('');
- }
  function copyButtons(x){
   const contentLabel=({prompt:T('复制 Prompt','Copy prompt'),skill:T('复制 Skill','Copy skill')})[x.kind]||T('复制内容','Copy text');
   const key=esc(x.id)+(x.kind==='star'||x.kind==='library'?':'+x.kind:'');
   return (x.body&&x.kind!=='library'&&(x.kind!=='star'||x.body!==x.url)?B('res-copy:'+key,contentLabel,'copy','res-copy'):'')+
    (x.url?B('res-link:'+key,T('复制链接','Copy link'),'link-2','res-copy'):'');
- }
- function link(x,full=false){
-  if(!x.url||!ctx.urlOf(x.url))return '';
-  return `<a class="res-link" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}" title="${esc(x.url)}">
-   <span>${esc(full?x.url:new URL(x.url).hostname)}</span>${icon('arrow-up-right')}</a>`;
  }
  function card(x){
   const id=esc(x.id),lib=x.kind==='library',star=x.kind==='star';
@@ -152,15 +193,9 @@ function createRiverFavorites(ctx){
  }
  function listing(all=store.items()){
   const scope=kind?all.filter(x=>x.kind===kind):all;
-  const tags=tagCounts(scope).map(t=>t.name);
-  const untagged=scope.some(x=>!x.tags.length);
-  if(tag===null?!untagged:tag&&!tags.some(t=>tagKey(t)===tag))tag='';
+  const bar=tagFilters(scope,tag);tag=bar.tag;
+  const filters=bar.html;
   const list=store.filter({tag,q,labels:names()},scope);
-  const filters=tags.length?`<div class="res-tags" role="group" aria-label="${T('索引标签','Tags')}">
-   <b>${T('索引标签','Tags')}</b>
-   <button class="res-any" type="button" data-open="res-tag" data-tag="" aria-pressed="${tag===''}">${T('全部','All')}</button>
-   <div class="res-chips">${chips(tags)}</div>
-   ${untagged?`<button class="res-any" type="button" data-open="res-tag" aria-pressed="${tag===null}">${T('未分类','Untagged')}</button>`:''}</div>`:'';
   const head=`<div class="res-list-title"><h2>${kind?names()[kind]:T('全部收藏','All favorites')}</h2>
     <small aria-live="polite">${count(list.length)}</small>
     ${(kind||tag!==''||q)?B('res-reset',T('清除筛选','Clear filters'),'x','quiet'):''}</div>`;
@@ -182,10 +217,7 @@ function createRiverFavorites(ctx){
  }
  function html(){
   const all=store.items(),labels=names();
-  const counts={all:all.length};
-  for(const x of all)counts[x.kind]=(counts[x.kind]||0)+1;
-  const tabs=['all',...store.types].map(k=>`<button data-open="res-kind:${k}" data-kind="${k}" type="button" aria-pressed="${(kind||'all')===k}">
-    ${typeIcon(k)}<span>${labels[k]}</span><small>${counts[k]||0}</small></button>`).join('');
+  const tabs=categoryButtons(['all',...store.types],all,kind,labels);
   const placeholder=T('搜索标题、内容、链接、标签和注释','Search titles, text, links, tags and notes');
   return `<div class="res-page"><div class="res-heading">${title(label())}
    <div class="res-create">${B('saved-add',addLibrary(),'book-open')}${primary('res-new',add(),'plus')}</div></div>
@@ -251,20 +283,6 @@ function createRiverFavorites(ctx){
    <div class="res-chips">${chips(x.tags,false)}</div>
    ${x.note?'<div class="res-annotation"><b>'+T('注释','Notes')+'</b><p>'+esc(x.note)+'</p></div>':''}`,
    B('res-edit:'+x.id,T('编辑','Edit'),'pencil')+copyButtons(x),'res-reader');
- }
- async function copy(text){
-  if(!text)return;
-  try{await navigator.clipboard.writeText(text);say(T('已复制','Copied'));return}catch{}
-  // File URLs and some embedded browsers can deny Clipboard API access.
-  const area=document.createElement('textarea'),active=document.activeElement;
-  area.value=text;area.readOnly=true;area.style.cssText='position:fixed;left:-9999px;top:0';
-  (dialog.open?dialog:document.body).append(area);
-  let copied=false;
-  try{area.select();copied=document.execCommand('copy')}catch{}finally{area.remove();active?.focus({preventScroll:true})}
-  if(copied)return say(T('已复制','Copied'));
-  if(dialog.open)close(true);
-  modal(T('手动复制','Copy manually'),'res-manual',memo(T('按 Ctrl+C 或 ⌘C 复制','Press Ctrl+C or ⌘C to copy'),'manual','','',7),B('close',T('完成','Done')));
-  const target=dialog.querySelector('textarea');target.value=text;target.readOnly=true;target.select();
  }
  function action(k,id,b,type){
   if(k==='res-new')return edit();

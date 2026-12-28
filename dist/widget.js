@@ -10,7 +10,7 @@ function capturePosition(x,y,width,height,vw,vh){
  return [axis(x,width,vw),axis(y,height,vh)];
 }
 // Keep the boat in place. Only use the right side when the left edge
-// would cut the action off. All dimensions are CSS pixels.
+// would cut the action off. These are logical pixels, shared with Layout.cs.
 const CAPTURE_BALL=56,CAPTURE_ACTION=240,CAPTURE_GAP=12;
 function captureStrip(x,y,vw,vh){
  const size=Math.min(CAPTURE_BALL,vw,vh);

@@ -36,7 +36,7 @@ function createRiverBackups(ctx){
      <div class="vault-status" role="status"></div></div>${toggle()}</section>
     <section class="vault-part">
      <h3>${T('完整工作台','Entire workbench')}</h3>
-     ${help(T('包含想法、笔记、图片、附件副本、收藏、组件源码、日历、对话与评估。仅记录路径的外部文件需另行备份。','Includes ideas, notes, images, file copies, favorites, component sources, calendar, chats and metrics. Back up linked files separately.'))}
+     ${help(T('包含想法、笔记、图片、附件副本、收藏、书影音评论、组件源码、日历、对话与评估。仅记录路径的外部文件需另行备份。','Includes ideas, notes, images, file copies, favorites, reviews, component sources, calendar, chats and metrics. Back up linked files separately.'))}
      <div class="vault-actions">${primary('vault-import',T('导入备份恢复','Restore from file'),'upload')}${B('backup',T('导出数据备份','Export backup'),'download')}${B('vault-list',T('备份历史','Backup history'),'database')}</div>
      <input type="file" id="vault-file" accept=".json,application/json" hidden>
     </section>
@@ -109,7 +109,7 @@ function createRiverBackups(ctx){
    if(localStorage.getItem(dirtyKey))changed();
   }catch{}
   refresh().then(()=>{
-   if(!items.some(daily)&&(db.spaces.length||db.ideas.length||db.files.length||db.pages.length||db.resources.length||db.savedLibraries.length||db.uiBlocks.length||db.calendar.items.length||db.draft))changed();
+   if(!items.some(daily)&&(db.spaces.length||db.ideas.length||db.files.length||db.pages.length||db.resources.length||db.reviews.length||db.savedLibraries.length||db.uiBlocks.length||db.calendar.items.length||db.draft))changed();
   }).catch(()=>{});
   window.addEventListener('storage',e=>{
    if(e.key===preference){enabled=e.newValue!=='0';paint()}
@@ -131,13 +131,13 @@ function createRiverBackups(ctx){
  const invalid=()=>T('无法读取完整备份。请使用洄川导出的 JSON，并检查文件是否损坏、缺少附件或版本不兼容。','Cannot read this workbench. Check for an invalid or incomplete backup, missing attachments or an incompatible version.');
  function counts(data){
   return [data.spaces.length,data.ideas.length,data.pages.length,data.files.length,
-   data.resources.length+data.savedLibraries.length+data.ideas.filter(x=>x.star).length,data.uiBlocks.length,
+   data.resources.length+data.savedLibraries.length+data.ideas.filter(x=>x.star).length,data.reviews.length,data.uiBlocks.length,
    data.calendar?.items.length||0,Object.values(data.chats).reduce((n,a)=>n+a.length,0),data.stats.length];
  }
  async function preview(source,name){
   const archive=await riverArchive.decode(source);
   if(restoring||dialog.open&&!dialog.querySelector('[data-mode=vault-list]'))return;
-  const labels=[T('工作台','Workspaces'),T('想法','Ideas'),T('笔记','Notes'),T('素材与文献','Materials'),T('收藏','Favorites'),'UI Blocks',T('日历项目','Planner'),T('对话消息','Messages'),T('评估记录','Metrics')];
+  const labels=[T('工作台','Workspaces'),T('想法','Ideas'),T('笔记','Notes'),T('素材与文献','Materials'),T('收藏','Favorites'),T('书影音评论','Reviews'),'UI Blocks',T('日历项目','Planner'),T('对话消息','Messages'),T('评估记录','Metrics')];
   const old=counts(db),next=counts(archive.data);
   prepared=archive;
   modal(T('恢复完整工作台','Restore entire workbench'),'vault-restore',

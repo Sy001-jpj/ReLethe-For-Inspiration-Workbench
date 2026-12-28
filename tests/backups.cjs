@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const {webcrypto:crypto}=require('node:crypto');
 const {File,Blob}=require('node:buffer');
-const sources=['pictures.js','ui-files.js','saved.js','backup-format.js','backup-store.js']
+const sources=['pictures.js','ui-files.js','saved.js','reviews.js','backup-format.js','backup-store.js']
  .map(file=>fs.readFileSync(path.join(__dirname,'../dist',file),'utf8')).join('\n;\n');
 const make=(extra={})=>vm.runInNewContext(sources+'\n;({archive:riverArchive,restore:riverRestore,db:riverFileDb,history:riverBrowserHistory})',
  {crypto,File,Blob,atob,URL,Uint8Array,TextEncoder,TextDecoder,...extra});
@@ -33,6 +33,7 @@ const page=()=>({
 });
 test('legacy workbench import preserves relationships and restores actual file copies and component sources',async()=>{
  const old=page(),{data,storage}=await archive.decode('\uFEFF'+JSON.stringify(old));
+ assert.equal(data.reviews.length,0);
  for(const key of ['calendar','resources','savedLibraries','chats','tagLibrary','stats','pages','notebooks','files','materialLibraries'])
   assert.equal(JSON.stringify(data[key]),JSON.stringify(old[key]));
  assert.equal(data.ideas[0].links[0],data.files[0].id);
@@ -106,5 +107,39 @@ test('restore atomically switches metadata after the entire file transaction and
    assert.equal(current,failure==='changed'?'new edit':'old');
    assert.deepEqual(deleted,[staged]);assert.notEqual(staged,api.db());
   }
+ }
+});
+
+function withReview(){
+ const d=page();
+ d.reviews=[{id:'review1',title:'长镜头',kind:'film',body:'开始🎬结尾',tags:['电影','镜头'],note:'第 3 分钟',
+  url:'https://example.org/a',created:100,modified:200,images:[
+   {id:'image:first',type:'image/png',at:4},{id:'image:second',type:'image/png',at:4}
+  ]}];
+ for(const m of d.reviews[0].images)d.blobs[m.id]=d.blobs['image:a'];
+ return d;
+}
+
+test('Backup round trip keeps inline review images in sequence alongside notes and favorites',async()=>{
+ const source=withReview();
+ const {data,storage}=await archive.decode(await archive.encode(structuredClone(source)));
+ assert.equal(JSON.stringify(data.reviews),JSON.stringify(source.reviews));
+ assert.equal(data.resources[0].kind,'prompt');
+ assert.equal(storage.size,5);
+ for(const m of data.reviews[0].images){
+  assert.equal(storage.get(m.id).type,'image/png');
+  assert.equal(storage.get(m.id).size,storage.get('image:a').size);
+ }
+});
+
+test('Review restore rejects invalid image positions, missing bytes, reused keys, unsafe links and unknown categories',async()=>{
+ for(const change of [
+  r=>{r.images[0].at=7},r=>{r.images[1].at=1},r=>{r.images[1].at=-1},
+  r=>{r.images[0].id='image:a'},r=>{r.images[0].id='image:missing'},r=>{r.kind='foreign'},
+  r=>{r.url='javascript:alert(1)'},r=>{r.tags=[2]},r=>{r.title=null},r=>{delete r.images}
+ ]){
+  const src=withReview();
+  change(src.reviews[0]);
+  await assert.rejects(archive.decode(JSON.stringify(src)));
  }
 });

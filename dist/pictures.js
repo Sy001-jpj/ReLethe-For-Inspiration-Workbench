@@ -118,16 +118,16 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
  const label=()=>T('正文','Content');
  const picture=()=>T('图片','Image');
  const folderUI=()=>'<div class="picture-path"></div>';
- const markup=(write=false)=>`<div class="picture-field">
+ const markup=(write=false,{review=false}={})=>`<div class="picture-field">
    <div class="picture-tools"><label for="idea-body">${label()}</label>
     <div><button type="button" data-photo="undo" hidden>${icon('undo-2')}${T('撤销移除','Undo removal')}</button>
      ${write?'<button type="button" data-open="book-write">'+icon('notebook-pen')+T('写笔记','Write note')+'</button>':''}
-     <button type="button" data-photo="insert">${icon('image')}${T('插入图片','Insert image')}</button>
-     <button type="button" data-photo="code">${icon('code-xml')}${T('插入代码','Insert code')}</button></div>
+     <button type="button" data-photo="insert">${icon('image')}${T('插入图片','Insert image')}</button>${review?'':`
+     <button type="button" data-photo="code">${icon('code-xml')}${T('插入代码','Insert code')}</button>`}</div>
     <input type="file" hidden multiple data-photo-files accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp">
    </div>
    <div class="picture-body" role="group" aria-label="${T('图文编辑器','Text and image editor')}"></div>
-   ${folderUI()}
+   ${review?'':folderUI()}
   </div>`;
  function mount(f,workspace,idea){
   const surface=f.querySelector('.picture-body'),settings=f.querySelector('.picture-path');
@@ -140,6 +140,7 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   const own=()=>workspace||db.spaces[Number(f.elements.a.value)]||db;
   const name=folder=>folder?.name||T('本机浏览器','This browser');
   function drawFolder(){
+   if(!settings){paint();return}
    const supportedHere=supported();
    const changed=!!idea&&folder?.key!==current.imageFolder?.key;
    const images=surface?figures().map(el=>items.get(el.dataset.image)):[];
@@ -221,7 +222,8 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
    fields.forEach((el,i)=>{
     el.setAttribute('aria-label',i?(el.previousElementSibling.matches('.note-code')?T('代码后的正文 ','Text after code '):T('图片后的正文 ','Text after image '))+i:label());
     if(!i){el.id='idea-body';el.name='body'}
-    el.placeholder=fields.length===1?(f.dataset.mode==='book-page'?T('写下思路，或直接粘贴图片…','Write your thoughts or paste an image…'):T('记录想法的细节，或直接粘贴图片…','Write or paste an image…')):
+    el.placeholder=fields.length===1?(f.dataset.mode==='review-editor'?T('写下你的评论，或直接粘贴图片…','Write your review or paste an image…'):
+     f.dataset.mode==='book-page'?T('写下思路，或直接粘贴图片…','Write your thoughts or paste an image…'):T('记录想法的细节，或直接粘贴图片…','Write or paste an image…')):
      i===fields.length-1?T('继续输入或粘贴图片…','Keep writing or paste an image…'):'';
     fit(el);
    });
@@ -241,7 +243,12 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
      </div>`;
    const img=el.querySelector('img'),message=el.querySelector('.photo-message');
    const error=()=>{img.hidden=true;message.hidden=false;message.textContent=T('图片不可用，请检查本机副本。','Image unavailable. Check the local copy.')};
-   img.addEventListener('load',()=>message.hidden=true);
+   img.addEventListener('load',()=>{
+    message.hidden=true;
+    // The pasted image can finish loading after the caret has been positioned.
+    if(!settings&&blobs.has(meta.id)&&focused===document.activeElement&&el.nextElementSibling===focused)
+     focused.scrollIntoView({block:'nearest'});
+   });
    img.addEventListener('error',error);
    function show(blob){
     if(closed)return;
@@ -361,7 +368,7 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   const images=idea.images||[],parts=riverPhotoParts(idea.body,images);
   parts.forEach((part,i)=>{
    if(i)surface.append(figure(images[i-1]));
-   for(const piece of riverNotePieces(part))surface.append(typeof piece==='string'?textBox(piece):codeBox(piece));
+   for(const piece of f.dataset.mode==='review-editor'?[part]:riverNotePieces(part))surface.append(typeof piece==='string'?textBox(piece):codeBox(piece));
   });
   if(surface.querySelector('.note-code'))paint();
   picker.addEventListener('change',()=>{

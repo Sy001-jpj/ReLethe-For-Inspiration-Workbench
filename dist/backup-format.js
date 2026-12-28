@@ -25,7 +25,7 @@ const riverArchive=(()=>{
   for(const owner of [data,...data.spaces]){
    delete owner.folderKey;delete owner.imageFolder;delete owner.noteDestination;
   }
-  for(const x of [...data.ideas,...(data.pages||[])])for(const m of x.images||[]){
+  for(const x of [...data.ideas,...(data.pages||[]),...(data.reviews||[])])for(const m of x.images||[]){
    delete m.savedTo;delete m.filename;
   }
  }
@@ -54,7 +54,7 @@ const riverArchive=(()=>{
   assert(obj(data)&&data.schema===2&&obj(data.blobs)&&obj(data.chats)&&strings(data.finished));
   assert(['zh','en'].includes(data.lang)&&text(data.draft));
   const identities=new Set(),storage=new Map(),blobs=data.blobs;
-  const collections=['spaces','ideas','files','stats','notebooks','pages','materialLibraries','savedLibraries','resources','uiBlocks'];
+  const collections=['spaces','ideas','files','stats','notebooks','pages','materialLibraries','savedLibraries','resources','uiBlocks','reviews'];
   for(const [i,key] of collections.entries()){
    if(i>=4&&data[key]===undefined)data[key]=[];
    assert(list(data[key]));
@@ -88,6 +88,15 @@ const riverArchive=(()=>{
    assert(date(x.date)&&['views','likes','comments','saves','shares'].every(k=>Number.isFinite(x[k])));
   }
   for(const x of data.resources)assert(strings(x.tags)&&['prompt','skill','design','web','video'].includes(x.kind)&&text(x.body)&&text(x.note));
+  for(const x of data.reviews){
+   assert(riverReviewKinds.includes(x.kind)&&strings(x.tags)&&text(x.body)&&text(x.note)&&text(x.url));
+   assert(Number.isFinite(x.created)&&Number.isFinite(x.modified)&&list(x.images));
+   let last=0;
+   for(const m of x.images){
+    assert(obj(m)&&int(m.at)&&m.at>=last&&m.at<=x.body.length);
+    last=m.at;
+   }
+  }
   for(const x of data.savedLibraries){
    assert(strings(x.tags));
    if(x.share)x.share=riverShare(x.share);
@@ -115,7 +124,7 @@ const riverArchive=(()=>{
    assert(['example','archive','ref'].includes(x.kind));
    if(x.blob)storage.set(x.id,unpackBlob(blobs[x.id],x,false));
   }
-  for(const x of [...data.ideas,...data.pages]){
+  for(const x of [...data.ideas,...data.pages,...data.reviews]){
    if(x.images===undefined)continue;
    assert(list(x.images));
    for(const m of x.images){
