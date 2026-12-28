@@ -143,3 +143,23 @@ test('Review restore rejects invalid image positions, missing bytes, reused keys
   await assert.rejects(archive.decode(JSON.stringify(src)));
  }
 });
+
+test('Reference images in favorites survive a full backup alongside inline pictures and attachments',async()=>{
+ const source=withReview(),resource=source.resources[0];
+ resource.images=['image:one','image:two'].map(id=>({id,type:'image/png',at:0}));
+ for(const m of resource.images)source.blobs[m.id]=source.blobs['image:a'];
+ const restored=await archive.decode(await archive.encode(structuredClone(source)));
+ assert.equal(JSON.stringify(restored.data.resources),JSON.stringify(source.resources));
+ for(const m of resource.images){
+  assert.equal(restored.storage.get(m.id).size,restored.storage.get('image:a').size);
+  assert.equal(restored.storage.get(m.id).type,'image/png');
+ }
+ for(const mutate of [
+  s=>{delete s.blobs['image:one']},s=>{s.resources[0].images[0].id='image:a'},
+  s=>{s.resources[0].images[0].type='image/gif'},s=>{s.resources[0].images[1].at=-1},
+  s=>{s.blobs['image:one']='data:text/html;base64,YWJj'},s=>{s.resources[0].images=null}
+ ]){
+  const altered=structuredClone(source);mutate(altered);
+  await assert.rejects(archive.decode(JSON.stringify(altered)));
+ }
+});

@@ -118,6 +118,16 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
  const label=()=>T('正文','Content');
  const picture=()=>T('图片','Image');
  const folderUI=()=>'<div class="picture-path"></div>';
+ // A favorite has an independent, image-only strip. Never interleave references
+ // with prompt text or reuse a workspace's external folder permission.
+ const referenceMarkup=()=>`<div class="picture-field res-references">
+   <div class="picture-body res-drop" role="group" aria-label="${T('收藏图片','Favorite images')}">
+    <button type="button" data-photo="insert" class="res-add-image" aria-label="${T('添加图片','Add images')}"
+     title="${T('添加图片，也可按 Ctrl + V 粘贴或拖入图片','Choose images, paste with Ctrl + V or drop files')}">${icon('plus')}</button>
+   </div>
+   <input type="file" hidden multiple data-photo-files accept="${[...riverPhotoTypes.keys()].join(',')}">
+   <button type="button" data-photo="undo" hidden>${icon('undo-2')}${T('撤销移除','Undo removal')}</button>
+  </div>`;
  const markup=(write=false,{review=false}={})=>`<div class="picture-field">
    <div class="picture-tools"><label for="idea-body">${label()}</label>
     <div><button type="button" data-photo="undo" hidden>${icon('undo-2')}${T('撤销移除','Undo removal')}</button>
@@ -131,6 +141,7 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   </div>`;
  function mount(f,workspace,idea){
   const surface=f.querySelector('.picture-body'),settings=f.querySelector('.picture-path');
+  const references=surface?.querySelector('.res-add-image');
   const blobs=new Map(),urls=new Map(),items=new Map();
   let current,folder,handle,undo,focused,observer,closed=false;
   const undoButton=f.querySelector('[data-photo=undo]');
@@ -276,6 +287,17 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
    if(accepted.length!==files.length)say(T('部分图片格式不可用，请使用 PNG、JPG、WebP 或 GIF。','Some images are unsupported. Try PNG, JPEG, WebP or GIF.'));
    if(!accepted.length)return;
    clearUndo();
+   if(references){
+    for(const file of accepted){
+     const id='image:'+ids();
+     blobs.set(id,file);
+     references.before(figure({id,type:file.type,size:file.size,at:0}));
+    }
+    dirty(f);layout();
+    references.focus({preventScroll:true});
+    references.scrollIntoView({block:'nearest'});
+    return;
+   }
    const el=at||focused||texts().at(-1),end=el.selectionEnd;
    const rest=el.value.slice(end);
    el.value=el.value.slice(0,el.selectionStart);
@@ -291,6 +313,10 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   }
   function remove(el){
    clearUndo();
+   if(references){
+    undo={el,next:el.nextElementSibling};
+    el.remove();dirty(f);layout();undoButton.focus({preventScroll:true});return;
+   }
    const left=el.previousElementSibling,right=el.nextElementSibling;
    const at=left.value.length;
    undo={el,left,at};
@@ -299,11 +325,16 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   }
   function restore(){
    if(!undo)return;
+   if(references){
+    surface.insertBefore(undo.el,undo.next);undo=null;
+    dirty(f);layout();references.focus({preventScroll:true});return;
+   }
    const {el,left,at}=undo,right=textBox(left.value.slice(at));
    left.value=left.value.slice(0,at);left.after(el,right);
    undo=null;dirty(f);layout();position(right,0);
   }
   function read(){
+   if(references)return {images:figures().map(el=>items.get(el.dataset.image))};
    const parts=[''],images=[];
    for(const el of surface.children){
     if(el.matches('figure')){images.push(items.get(el.dataset.image));parts.push('')}
@@ -365,28 +396,40 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   });
   changeOwner();
   if(!idea)return;
-  const images=idea.images||[],parts=riverPhotoParts(idea.body,images);
-  parts.forEach((part,i)=>{
-   if(i)surface.append(figure(images[i-1]));
-   for(const piece of f.dataset.mode==='review-editor'?[part]:riverNotePieces(part))surface.append(typeof piece==='string'?textBox(piece):codeBox(piece));
-  });
+  const images=idea.images||[];
+  if(references){
+   for(const meta of images)references.before(figure(meta));
+  }else{
+   riverPhotoParts(idea.body,images).forEach((part,i)=>{
+    if(i)surface.append(figure(images[i-1]));
+    for(const piece of f.dataset.mode==='review-editor'?[part]:riverNotePieces(part))surface.append(typeof piece==='string'?textBox(piece):codeBox(piece));
+   });
+  }
   if(surface.querySelector('.note-code'))paint();
   picker.addEventListener('change',()=>{
    const files=Array.from(picker.files);picker.value='';
    if(files.length)insert(files);
   });
-  surface.addEventListener('paste',e=>{
+  (references?f:surface).addEventListener('paste',e=>{
    if(e.target.closest('.note-code'))return;
+   if(references&&!surface.contains(e.target)&&e.clipboardData?.getData('text/plain'))return;
    const files=riverPastedPhotos(e.clipboardData);
    if(files.length){e.preventDefault();insert(files,e.target.closest('textarea'))}
   });
   surface.addEventListener('dragover',e=>{
-   if(e.dataTransfer.types.includes('Files'))e.preventDefault();
+   if(e.dataTransfer.types.includes('Files')){
+    e.preventDefault();if(references)surface.classList.add('over');
+   }
+  });
+  if(references)surface.addEventListener('dragleave',e=>{
+   if(!surface.contains(e.relatedTarget))surface.classList.remove('over');
   });
   surface.addEventListener('drop',e=>{
+   surface.classList.remove('over');
    if(!e.dataTransfer.types.includes('Files'))return;
    e.preventDefault();if(!e.target.closest('.note-code'))insert(Array.from(e.dataTransfer.files),e.target.closest('textarea'));
   });
+  if(references){layout();return}
   surface.addEventListener('keydown',e=>{
    if(e.target.closest('.note-code')||e.isComposing||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
    const t=e.target;if(!t.matches('textarea')||t.selectionStart!==t.selectionEnd)return;
@@ -411,5 +454,5 @@ function createRiverPictures({db,T,esc,icon,ids,iso,fileTx,getFile,download,pers
   });
   observer.observe(surface);
  }
- return {mount,markup,folderUI};
+ return {mount,markup,folderUI,referenceMarkup};
 }

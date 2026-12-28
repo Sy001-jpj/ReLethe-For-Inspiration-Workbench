@@ -49,7 +49,7 @@ function createReviewStore({db,ids,tagKey,fold,urlOf,persist,saveWithTags}){
 function createRiverReviews(ctx){
  const {db,$,dialog,panel,T,esc,icon,iso,title,box,empty,B,mini,primary,field,memo,pick,val,
   cancel,submit,modal,close,say,paint,render,go,pictures,startTags,tagHead,tagPreview,selectedTags,
-  getFile,fileTx}=ctx;
+  fileTx}=ctx;
  const store=createReviewStore(ctx);
  const label=()=>T('书影音评论库','Reviews');
  const write=()=>T('写评论','Write review');
@@ -61,39 +61,7 @@ function createRiverReviews(ctx){
  const {typeIcon,chips,link,categoryButtons,tagFilters,copy}=createRiverLibraryUI(ctx,'review',glyph,()=>tag);
  const list=(options,items)=>store.filter({...options,labels:names()},items);
 
- // Read only visible previews from the current local file database. Grid and reader
- // have separate lifetimes, so closing a review leaves the card previews intact.
- const viewers=new Map();
- function dispose(root){
-  const viewer=viewers.get(root);
-  if(!viewer)return;
-  viewer.observer.disconnect();
-  for(const url of viewer.urls)URL.revokeObjectURL(url);
-  viewers.delete(root);
- }
- function mount(root){
-  dispose(root);
-  const images=root.querySelectorAll('img[data-review-photo]');
-  if(!images.length)return;
-  const urls=new Set();
-  async function showImage(img){
-   const fallback=()=>{img.hidden=true;img.nextElementSibling.hidden=false};
-   try{
-    const blob=await getFile(img.dataset.reviewPhoto);
-    if(!img.isConnected||viewers.get(root)?.urls!==urls)return;
-    if(!riverPhotoTypes.has(blob.type))return fallback();
-    const url=URL.createObjectURL(blob);
-    urls.add(url);img.onerror=fallback;img.src=url;
-   }catch{fallback()}
-  }
-  const observer=new IntersectionObserver(entries=>{
-   for(const entry of entries)if(entry.isIntersecting){
-    observer.unobserve(entry.target);showImage(entry.target);
-   }
-  },{rootMargin:'240px'});
-  viewers.set(root,{observer,urls});
-  for(const img of images)observer.observe(img);
- }
+ const {mount,dispose}=ctx.libraryImages;
  function photo(meta,index=0){
   return `<img data-review-photo="${esc(meta.id)}" alt="${T('正文图片 ','Review image ')}${index+1}" decoding="async"><span hidden>${T('本机图片不可用','Local image unavailable')}</span>`;
  }
@@ -237,5 +205,5 @@ function createRiverReviews(ctx){
    }catch{say(T('评论已删除，未能清理本机图片副本。','Review deleted. Local image cleanup failed.'))}
   }
  }
- return {html,action,input,reset,save,results,mount,dispose};
+ return {html,action,input,reset,save,results};
 }

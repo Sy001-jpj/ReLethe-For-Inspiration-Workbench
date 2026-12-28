@@ -84,6 +84,58 @@
  .res-empty p{color:var(--dim);font-size:.93rem;line-height:1.6}
  .res-empty .btn{margin-top:8px}
  .res-editor .res-pair{grid-template-columns:1fr 2fr}
+ .res-editor:not(.review-editor) .modal-body{gap:14px}
+ .res-references{flex:none}
+ .picture-body.res-drop{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,10px);
+  box-shadow:none;outline:0;width:min(100%,480px);padding:0;border:0;border-radius:0;
+  background:none;cursor:default
+ }
+ .picture-body.res-drop:focus-within{box-shadow:none}
+ .picture-body.res-drop figure,.res-add-image{
+  display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;min-width:0;
+  min-height:0;margin:0;padding:0;border:0;border-radius:10px;background:var(--soft)
+ }
+ .res-add-image{color:var(--dim);cursor:pointer;transition:background .15s,color .15s}
+ .res-add-image svg[data-lucide]{width:43%;height:43%;stroke-width:1.4}
+ .res-add-image:is(:hover,:focus-visible),.res-drop.over .res-add-image{background:var(--sea-tint);color:var(--sea)}
+ .res-add-image:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
+ .picture-body.res-drop figure img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover}
+ .res-drop .photo-actions{top:5px;right:5px;gap:1px}
+ .res-drop .photo-actions button{width:26px;height:26px}
+ @media(hover:hover){
+  .res-drop figure:not(:hover,:focus-within) .photo-actions{opacity:0}
+ }
+ .res-drop .photo-message{position:absolute;padding:6px;font-size:.8rem;text-align:center}
+ .res-references [data-photo=undo]{display:flex;align-items:center;align-self:flex-start;gap:5px;color:var(--sea);font-size:.86rem;padding:4px}
+ .res-references [data-photo=undo] svg[data-lucide]{width:15px;height:15px}
+ .res-source{display:flex;align-items:center;gap:10px;min-width:0}
+ .res-source .res-link{min-width:0;flex:0 1 auto}
+ .res-source .btn.res-toggle{flex:none;margin-left:auto;min-height:36px;padding:7px 12px;gap:7px;border-radius:11px;color:var(--sea);background:var(--sea-tint);border:0;font-size:.9rem}
+ .res-source .btn.res-toggle:hover{background:var(--sea);color:var(--surface)}
+ .res-source .btn.res-toggle svg[data-lucide]{width:17px;height:17px}
+ .res-palette{display:flex;align-items:center;flex-wrap:nowrap;min-width:0;max-width:100%;gap:7px;overflow-x:auto;scrollbar-width:thin;padding:3px 1px}
+ .res-color{display:block;flex:none;width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 1px #00000012,0 0 0 1px #ffffff25}
+ .res-palette button{display:block;flex:none;padding:0;border-radius:50%;cursor:copy}
+ .res-palette button:is(:hover,:focus-visible){outline:1px solid var(--sea);outline-offset:1px}
+ .res-reader .res-meta .res-palette{margin-left:6px;flex:0 1 auto}
+ .res-reader .res-meta .res-icon{flex:none}
+ .res-reader .res-meta .res-color{width:24px;height:24px}
+ @media(max-width:520px){
+  .res-source{flex-wrap:wrap}
+  .res-drop .photo-actions{right:3px;top:3px}
+  .res-drop .photo-actions button{width:23px;height:23px}
+ }
+
+ .res-thumb{display:grid;place-items:center;position:relative;width:100%;overflow:hidden;border-radius:12px;margin-top:4px;background:var(--soft)}
+ .res-thumb img{display:block;width:100%;height:clamp(110px,12vw,165px);object-fit:contain}
+ .res-thumb small{position:absolute;bottom:8px;right:8px;display:flex;align-items:center;gap:5px;background:#0c262cbd;color:white;padding:4px 8px;border-radius:9px;font-size:.79rem}
+ .res-thumb small svg[data-lucide]{width:14px;height:14px}
+ .res-gallery{display:grid;gap:10px;min-width:0}
+ .res-gallery>b{font-weight:550;color:var(--label);font-size:.92rem}
+ .res-gallery figure{margin:0;min-width:0}
+ .res-gallery img{display:block;max-width:100%;height:auto;margin:auto;border-radius:12px}
+ :is(.res-gallery figure,.res-thumb)>span:not([hidden]){display:block;text-align:center;color:var(--dim);padding:18px;font-size:.9rem}
  .res-reader .res-full,.res-annotation p,.res-reader .res-link span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;font:inherit;line-height:1.75}
  .res-reader .res-full{background:var(--soft);padding:18px;margin:0;border-radius:15px;user-select:text}
  .res-reader .modal-head h2{overflow-wrap:anywhere;max-height:4.4em;overflow:auto}

@@ -401,7 +401,7 @@
   if(dialog.querySelector('[data-mode=version]'))versions.cancel();
   if(dialog.querySelector('[data-mode^="ub-"]'))blocks.dispose();
   dialog.querySelector('form')?.pictures?.dispose();
-  reviews.dispose(dialog);
+  libraryImages.dispose(dialog);
   dropPreview();dialog.close();dialog.innerHTML='';dirty=false;editing='';rows=[];document.body.classList.remove('modal-open');
   if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});
  }
@@ -996,6 +996,7 @@
   const currentDate='<time datetime="2026-12-28">'+T('2026 年 12 月 28 日','December 28, 2026')+'</time>';
   const date=privacy?T('更新于 ','Updated ')+currentDate:'<time datetime="2026-12-20">'+T('2026 年 12 月 20 日','December 20, 2026')+'</time>';
   const release=currentDate+list([
+   [T('收藏图片与配色','Favorite images and palettes'),T('编辑收藏时，点击加号、粘贴或拖入图片。打开 Design 卡片，点击「显示配色」就能把正文色值显示在标题下。','Use + to add images, or paste or drop them while editing a favorite. Open a Design card and choose Show palette to display its colors under the title.')],
    [T('书影音评论库','Reviews'),T('在「收藏」下方打开评论库。点击模块筛选，点「写评论」保存正文、图片、链接、索引标签和注释。再次点击模块可查看全部评论。','Open Reviews below Favorites. Select a category, then choose Write review to save text, images, a link, tags and notes. Select the same category again to see all reviews.')],
   ])+'<time datetime="2026-12-27">'+T('2026 年 12 月 27 日','December 27, 2026')+'</time>'+list([
    [T('自动备份与恢复','Backup and restore'),T('在「个人空间 → 设置 → 数据存储与备份」导入旧版 JSON 或选择历史备份，即可恢复完整工作台。确认前可对比数量，恢复前自动保留当前副本。','Restore the full workbench from a JSON file or the backup history in Settings. Review counts before confirming. A copy of the current desk is saved first.')],
@@ -1694,7 +1695,7 @@
  async function getFile(id){
   const file=await fileTx('readonly',s=>s.get(id));if(!file)throw Error();return file;
  }
- const allPhotos=(data=db)=>[...data.ideas,...data.pages,...data.reviews].flatMap(x=>x.images||[]);
+ const allPhotos=(data=db)=>[...data.ideas,...data.pages,...data.reviews,...data.resources].flatMap(x=>x.images||[]);
  async function photoDataURL(id,pending){
   const file=pending??await getFile(id);
   return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
@@ -1901,7 +1902,7 @@
  const noteDownloads=createRiverNoteDownloads({db,T,esc,icon,paint,ids,persist,fileTx,photoDataURL,download,say});
  const books=createRiverNotebooks({db,visible,ids,persist,panel,dialog,T,esc,iso,icon,B,primary,mini,submit,cancel,noteDownloads,
   field,val,opts,modal,close,render,say,go,area,destPage,spaceName,empty,pictures,saveIdea,trash});
- window.addEventListener('beforeunload',e=>{if(books.hasChanges()||dirty&&dialog.querySelector('[data-mode=review-editor]')){e.preventDefault();e.returnValue=true}});
+ window.addEventListener('beforeunload',e=>{if(books.hasChanges()||dirty&&dialog.querySelector('[data-mode=review-editor],[data-mode=res-editor]')){e.preventDefault();e.returnValue=true}});
  const versions=createRiverUpdates({T,esc,icon,modal,dialog,primary,B,say,paint});
  const calendar=createRiverCalendar({db,panel,dialog,$,T,esc,iso,ids,icon,B,mini,field,memo,pick,val,cancel,submit,modal,close,render,go,persist,say,download});
  let reminderDay=iso();
@@ -1926,12 +1927,13 @@
  }
  const blocks=createRiverBlocks({db,root,dialog,$,T,esc,ids,icon,B,primary,mini,field,opts,segment,title,submit,cancel,
   modal,close,paint,render,say,dirty:()=>{dirty=true},download,iso,fileTx,persist});
- const libraryContext={db,iso,$,dialog,T,icon,B,primary,mini,esc,title,empty,box,help,
+ const libraryImages=createRiverLibraryImages(getFile);
+ const libraryContext={db,iso,panel,pictures,fileTx,libraryImages,$,dialog,T,icon,B,primary,mini,esc,title,empty,box,help,
   field,memo,pick,val,cancel,submit,modal,
   close,render,paint,say,go,ids,urlOf,fold,tagKey,tagChip,tagCounts,startTags,tagHead,tagPreview,persist,saveWithTags,
   selectedTags:()=>[...pickerDraft.selected.values()]};
  const favorites=createRiverFavorites({...libraryContext,active,spaceName,download,pub,segment});
- const reviews=createRiverReviews({...libraryContext,panel,pictures,fileTx,getFile});
+ const reviews=createRiverReviews(libraryContext);
  backups=createRiverBackups({db,key,T,esc,icon,box,B,primary,cancel,help,size,iso,dialog,modal,say,download,
   snapshot:makeSnapshot,ready:()=>stored&&!pendingChat.size&&!books.hasChanges()});
  function page(){
@@ -1968,7 +1970,7 @@
   $('.ar-main').dataset.page=current;
   blocks.stop(panel);
   panel.innerHTML=home.hidden?page():'';
-  reviews.mount(panel);
+  libraryImages.mount(panel);
   if(current==='blocks')blocks.mount();
   if(current==='settings')backups.paint();
   books.mount();

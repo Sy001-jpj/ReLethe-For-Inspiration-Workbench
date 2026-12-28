@@ -161,3 +161,75 @@ test('One sidebar favorite entry directly follows UI Blocks and Today opens the 
  assert.doesNotMatch(app,/case 'resources':/);
  assert.match(app,/case 'saved':return favorites\.html\(\)/);
 });
+
+test('Reference images stay separate from the raw text across all five favorite categories',()=>{
+ const {store,db}=init();
+ const text='  Keep this\n    spacing', url='https://example.org/asset?a=1';
+ for(const kind of store.kinds){
+  const images=[1,2].map(i=>({id:'image:'+kind+i,at:0,type:'image/png',size:31}));
+  const draft=store.prepare(entry(kind,{body:text,url,images,tags:['blue'],note:'Test'}));
+  assert(!store.get(draft.item.id));
+  assert(draft.commit());
+  const saved=init(JSON.parse(JSON.stringify(db))).store.get(draft.item.id);
+  assert.deepEqual(saved.images,images);
+  assert.equal(saved.body,text);assert.equal(saved.url,url);
+  assert.equal(saved.note,'Test');assert.equal(saved.tags[0],'blue');
+ }
+});
+
+test('Image-only designs and skills are valid. Required prompt text and web or video URLs still apply',()=>{
+ const {store}=init(),images=[{id:'image:only',at:0,type:'image/png'}];
+ for(const kind of ['design','skill']){
+  const result=store.prepare(entry(kind,{images}),'','Reference');
+  assert.equal(result.item.title,'Reference');
+ }
+ assert.equal(store.prepare(entry('prompt',{images})).error,'prompt');
+ for(const kind of ['web','video'])assert.equal(store.prepare(entry(kind,{images})).error,'url');
+});
+
+test('Pending reference images roll back on failed saves, and old images are only pruned after a successful edit',async()=>{
+ const {store,state}=init(),disk=new Map(),photos=fs.readFileSync(path.join(__dirname,'..','dist','pictures.js'),'utf8');
+ const makePhotos=vm.runInNewContext(photos+';createRiverPhotoStore');
+ const files=makePhotos({fileTx:async(_,fn)=>fn({put:(v,id)=>disk.set(id,v),delete:id=>disk.delete(id)})});
+ const old={id:'image:old',at:0},fresh={id:'image:new',at:0};
+ disk.set(old.id,'previous');
+ const {item}=store.write(entry('design',{title:'Palette',images:[old]}));
+ const draft=store.prepare(entry('design',{title:'New',images:[fresh]}),item.id);
+ const save=()=>files.save({owner:{},images:draft.item.images,before:item.images,blobs:new Map([[fresh.id,'new']]),commit:draft.commit});
+ state.canSave=false;
+ await assert.rejects(save());
+ assert.equal(store.get(item.id),item);
+ assert.deepEqual([...disk],[[old.id,'previous']]);
+ state.canSave=true;await save();
+ assert.equal(store.get(item.id).id,item.id);
+ assert.deepEqual([...disk],[[fresh.id,'new']]);
+ assert.equal(draft.commit(),false);
+});
+
+test('HEX and RGB tokens produce one swatch per distinct color in reading order',()=>{
+ const colors=vm.runInNewContext(code+';riverDesignColors');
+ assert.deepEqual([...colors('樱粉：#FFC0D4 RGB(255,192,212)\n冰青：#AEFDFF RGB(174,253,255)')],['#FFC0D4','#AEFDFF']);
+ assert.deepEqual([...colors('海松：＃326d5c  浅紫：RGB（200，180，227）#C8B4E3')],['#326D5C','#C8B4E3']);
+ assert.deepEqual([...colors('#fff #FFFFFF #FFFFFFFF rgb(100% 0% 0%) rgba(0, 12, 255, .5) #f0f8')],['#FFFFFF','#FF0000','#000CFF80','#FF00FF88']);
+ assert.deepEqual([...colors('rgb(256,0,0) rgb(-1, 30, 0) #abcde #aaabaag #hello rgb(3, var(--x), 4)')],[]);
+});
+test('Palette visibility belongs to one Design card, survives edits, and never changes the source text or order',()=>{
+ const {db,store,state}=init();
+ const body='#FFC0D4 RGB(255,192,212)\n#AEFDFF';
+ const a=store.write(entry('design',{body})).item;
+ const b=store.write(entry('design',{body:'no values'})).item;
+ const p=store.write(entry('prompt',{body})).item;
+ assert.equal(store.togglePalette(p.id).error,'kind');
+ assert.equal(store.togglePalette(b.id).error,'colors');
+ assert.equal(store.togglePalette(a.id).item.showPalette,true);
+ assert.deepEqual([...db.resources].map(x=>x.id),[p.id,b.id,a.id]);
+ assert.equal(store.get(a.id).body,body);assert.equal(store.get(b.id).showPalette,undefined);
+ state.canSave=false;
+ assert.equal(store.togglePalette(a.id).error,'storage');
+ assert.equal(store.get(a.id).showPalette,true);
+ state.canSave=true;
+ assert.equal(store.write(entry('design',{body:'#f0f'}),a.id).item.showPalette,true);
+ assert.equal(store.togglePalette(a.id).item.showPalette,false);
+ store.togglePalette(a.id);
+ assert.equal(store.write(entry('skill',{body}),a.id).item.showPalette,undefined);
+});
