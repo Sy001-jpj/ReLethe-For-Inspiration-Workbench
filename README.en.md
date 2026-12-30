@@ -22,7 +22,7 @@
 
 You have a long to-do list and just as many ideas. The more they pile up, the harder it gets to decide where to start.
 
-ReLethe is a local-first workbench for independent creators. Whether you’re making a game, editing a video, writing a paper, vibe coding an interactive product, or reviewing a book, film, or musical, keep your ideas, notes, materials, and references in one workspace. Tag related items and start with the next step on a card. If you get stuck on a color palette or prompt, revisit the examples you saved.
+ReLethe is a local-first workbench for ADHD independent creators. Whether you’re making a game, editing a video, writing a paper, vibe coding an interactive product, or reviewing a book, film, or musical, keep your ideas, notes, materials, and references in one workspace. Tag related items and start with the next step on a card. If you get stuck on a color palette or prompt, revisit the examples you saved.
 
 When you come back to a project, follow those links to pick up your train of thought. An old note and a piece of research might fit together in a way you hadn’t noticed before, sparking a new idea.
 
