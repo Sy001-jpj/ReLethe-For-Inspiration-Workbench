@@ -65,7 +65,7 @@ The desktop and web apps store data separately. To move between them, export a f
 
 ## Core features
 
-### Update notifications in v1.0.5
+### Update notifications
 
 ReLethe checks for stable releases on startup and every six hours while in use. Open the bell on **Today** to review a new version or choose **Later**. Go to **Personal space → Settings → Software updates** to check manually or turn off automatic checks.
 
@@ -75,7 +75,7 @@ If a check times out, select **Open releases in browser**. If an in-app download
 
 If an older desktop version cannot connect, export a backup, quit ReLethe, and extract the entire new Windows ZIP into a fresh folder. Launch the new `ReLethe.exe` once to start using the new updater.
 
-### Favorites in v1.0.4
+### Favorites
 
 Keep prompts, skills, design references, websites, and video links alongside starred ideas and saved libraries. Filter by tag and copy the text or link from a card.
 
