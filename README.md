@@ -11,8 +11,8 @@
 
 <p align="center">
   <a href="./README.en.md">English</a> &nbsp;|&nbsp; <strong><a href="./README.md">简体中文</a></strong>
-  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/download/v1.0.4/ReLethe-v1.0.4-Windows-x64.zip" title="下载 Windows x64 桌面版">下载桌面版</a>
-  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/tag/v1.0.4" title="查看 v1.0.4 发布说明">v1.0.4&nbsp;发布说明</a>
+  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/download/v1.0.5/ReLethe-v1.0.5-Windows-x64.zip" title="下载 Windows x64 桌面版">下载桌面版</a>
+  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/tag/v1.0.5" title="查看 v1.0.5 发布说明">v1.0.5&nbsp;发布说明</a>
   &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/issues" title="反馈问题">反馈问题</a>
 </p>
 
@@ -64,6 +64,16 @@ Lethe 意为「遗忘之川」。我们在它前面加上 Re，表示对「遗�
 桌面版和网页版分别保存数据。需要迁移时，先从原来的一端导出整库 JSON，再到另一端导入。
 
 ## 核心功能
+
+### 新版本通知与应用内更新 · v1.0.5
+
+ReLethe 启动时会检查正式版，持续使用期间每 6 小时再检查一次。有新版时，首页铃铛会显示红点。点开通知可以查看更新，也可以选「稍后再说」。在 **个人空间 → 设置 → 软件更新** 里，可以手动「检测新版本」或关闭自动检测。
+
+Windows 桌面版由你点击「下载并校验」后才下载。校验通过后，保存手头的内容，点击「安装并重启」。应用会重新打开，保留原来的工作台。网页版在你确认后从当前站点加载新版。
+
+如果检测超时，点「在浏览器中查看发布页」就能直接查看正式版本。应用内下载失败时，可用浏览器下载对应版本的 Windows x64 ZIP，保留压缩包，在更新窗口点「选择已下载的 ZIP」。只有拿到发布包的校验信息，洄川才会提供这个选项。
+
+如果旧版桌面程序无法连接 GitHub，请先导出备份，完全退出旧版，把新版桌面包完整解压到新文件夹，再打开其中的 `ReLethe.exe`。之后就能使用新版的检测和提醒功能。
 
 ### 收藏 · v1.0.4
 

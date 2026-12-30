@@ -114,6 +114,22 @@ test('release script stamps the manifest and all script and stylesheet URLs idem
   const assets=Array.from((page).matchAll(/(?:src|href)="(\.\/[^"]+\.(?:js|css)[^"]*)"/g),m=>m[1]);
   assert.ok(assets.length>1);assert.ok(assets.every(url=>/\.(?:js|css)\?v=1\.10\.0$/.test(url)));
   assert.throws(()=>run('v9.0.0-alpha'));
+  const tag='v1.10.0',name='ReLethe-v1.10.0-Windows-x64.zip';
+  const asset={id:76,name,state:'uploaded',digest:'sha256:'+'a'.repeat(64),size:1400399,
+   browser_download_url:`https://github.com/${repository}/releases/download/${tag}/${name}`};
+  const release={tag_name:tag,prerelease:false,draft:false,assets:[asset]};
+  const file=path.join(stage,'event.json');
+  function publish(data){
+   fs.writeFileSync(file,JSON.stringify({action:'published',repository:{full_name:repository},release:data}));
+   execFileSync(process.execPath,['scripts/prepare-release.mjs',tag,repository,'--published'],
+    {cwd:stage,env:{...process.env,GITHUB_EVENT_PATH:file},stdio:'pipe'});
+   return JSON.parse(fs.readFileSync(path.join(stage,'dist/version.json')));
+  }
+  assert.deepEqual(publish({...release,body:'private',assets:[{...asset,uploader:'opaque'}]}).release,release);
+  for(const assets of [[],[asset,asset],[{...asset,digest:null}],[{...asset,browser_download_url:'https://invalid/'}]])
+   assert.deepEqual(publish({...release,assets}),build('1.10.0'));
+  assert.throws(()=>publish({...release,prerelease:true}));
+  assert.throws(()=>publish({...release,tag_name:'v1.11.0'}));
  }finally{fs.rmSync(stage,{recursive:true,force:true})}
 });
 
@@ -122,4 +138,76 @@ test('offer a verifiable deployed update even when GitHub rate limits the public
  const d=demo([site,429,site,html(site.version)]);
  await d.client.check();assert.match(d.footer.innerHTML,/自动更新/);
  await d.client.update();assert.deepEqual(d.visits,[origin+'?relethe_update=1.0.5']);
+});
+
+test('a quiet probe never renders a dialog, reloads or treats an error as current',async()=>{
+ for(const [data,expected] of [
+  [[build('1.0.0'),{tag_name:'v1.0.6',draft:false,prerelease:false}],'ready'],
+  [[build('1.0.0'),{tag_name:'v1.0.0'}],'current'],
+  [[build('1.0.0'),{tag_name:'v1.2.0',prerelease:true}],'error'],
+  [[build('1.0.0'),429],'error'],[[Error('offline')],'error']]){
+  const d=demo(data),events=[];
+  const fail=()=>assert.fail('background check changed the user interface');
+  const c=d.ctx.createRiverUpdates({T:x=>x,modal:fail,say:fail,paint:fail,
+   onCheck:(...e)=>events.push(e)});
+  await c.check(true);
+  assert.deepEqual(events.map(x=>x[0]),['checking',expected]);
+  assert.ok(events.every(x=>x[2]===true));
+  assert.equal(c.engaged(),false);
+  await c.update();assert.equal(d.visits.length,0);
+ }
+});
+
+function center(saved=new Map(),version='1.0.5'){
+ const {ctx}=demo();
+ let time=JSON.parse(saved.get('relethe:updates:1')||'{}').checked||1000000000,timer,online,blocked=false;
+ const checks=[];
+ ctx.window={addEventListener:(k,f)=>{if(k==='online')online=f}};
+ ctx.document.hidden=false;
+ ctx.localStorage={getItem:key=>saved.get(key),setItem:(key,x)=>saved.set(key,x)};
+ ctx.setTimeout=(callback,ms)=>{timer=()=>{time+=ms;callback()}};
+ const client={current:version,engaged:()=>blocked,
+  check(quiet=false){checks.push(quiet);center.report('checking','',quiet)},
+  cancel(){center.report('cancel')}};
+ const center=ctx.createRiverUpdateCenter({client,T:s=>s,now:()=>time,changed(){}});
+ return {center,checks,ctx,online:()=>online(),start:()=>{center.start();timer()},
+  block:x=>{blocked=x},advance:ms=>{time+=ms;center.tick()},saved};
+}
+test('launch, ongoing checks and retry respect visibility, consent and foreground transfers',()=>{
+ const m=center();m.start();
+ assert.deepEqual(m.checks,[true]);m.advance(3600000);
+ assert.equal(m.checks.length,1);
+ m.center.report('current','1.0.5',true);
+ m.advance(6*3600000-1);assert.equal(m.checks.length,1);
+ m.block(true);m.advance(1);assert.equal(m.checks.length,1);
+ m.block(false);m.ctx.document.hidden=true;m.advance(200);assert.equal(m.checks.length,1);
+ m.ctx.document.hidden=false;m.advance(1);assert.equal(m.checks.length,2);
+ m.center.report('error','',true);m.advance(14*60000);assert.equal(m.checks.length,2);
+ m.online();assert.equal(m.checks.length,3);
+ m.center.toggle();m.advance(86400000);assert.equal(m.checks.length,3);
+ const reopened=center(m.saved);reopened.start();assert.deepEqual(reopened.checks,[]);
+ reopened.center.review();assert.deepEqual(reopened.checks,[false]);
+});
+test('notifications are unique by stable version and vanish after upgrading or withdrawing a release',()=>{
+ const m=center();m.start();m.center.report('ready','1.0.6',true);
+ const first=m.center.notices();assert.equal(first.length,1);assert.ok(first[0].unread);
+ m.center.mark();m.center.report('ready','1.0.6',true);assert.equal(m.center.notices()[0].unread,false);
+ const next=center(m.saved);next.start();next.center.report('ready','1.0.6',true);
+ assert.equal(next.center.notices()[0].unread,false);
+ next.center.report('ready','1.0.7',true);assert.equal(next.center.notices()[0].unread,true);
+ assert.match(next.center.notices()[0].title,/1\.0\.7/);
+ assert.equal(center(m.saved,'1.0.7').center.notices().length,0);
+ next.center.report('current','1.0.4',true);assert.equal(next.center.notices().length,0);
+});
+test('an interactive check always supersedes delayed background results',async()=>{
+ const d=demo([build('1.0.0','')]);
+ const old=d.ctx.fetch;
+ let resolve;
+ d.ctx.fetch=()=>new Promise(r=>{resolve=r});
+ const background=d.client.check(true);
+ d.ctx.fetch=old;
+ await d.client.check();
+ resolve({ok:true,json:async()=>build('1.1.0','')});
+ await background;
+ assert.match(d.body.innerHTML,/当前已是最新版本/);assert.equal(d.visits.length,0);
 });

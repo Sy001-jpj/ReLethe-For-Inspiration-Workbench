@@ -223,5 +223,11 @@ function createRiverBackups(ctx){
    say(e.detail||(k==='vault-use'?invalid():T('无法读写备份，请检查目录权限和可用空间。','Cannot access backups. Check permissions and available storage.')));
   }finally{b.disabled=false}
  }
- return {start,changed,maySave,html,paint,action,select,exportFile,cancel:()=>{if(!restoring)prepared=null}};
+ async function flush(){
+  if(restoring||!ready())return false;
+  clearTimeout(timer);
+  await enqueue(backupNow);
+  return !restoring&&ready()&&(!enabled||!dirty)&&consistent(localStorage.getItem(key));
+ }
+ return {start,changed,maySave,html,paint,action,select,exportFile,flush,cancel:()=>{if(!restoring)prepared=null}};
 }

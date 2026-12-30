@@ -24,7 +24,7 @@ jobs:
       - name: Stamp the site with the release tag and public repository
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: node scripts/prepare-release.mjs "$RELEASE_TAG" "$GITHUB_REPOSITORY"
+        run: node scripts/prepare-release.mjs "$RELEASE_TAG" "$GITHUB_REPOSITORY" --published
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

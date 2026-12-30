@@ -985,7 +985,7 @@
    [T('链接与模型服务','Links and models'),T('导入链接时，浏览器可能访问原网页。默认使用本地规则。接入模型后，发起对话或生成内容会将相关想法、提示词或近期对话发送给你选择的服务商。API 密钥仅在本页使用，不写入备份。','Importing a link may contact its website. Local rules are the default. When you connect a model and start a chat or generate content, the selected provider receives relevant ideas, prompts or recent messages. API keys stay in page memory and are excluded from backups.')],
    [T('正文图片','Card images'),T('正文图片保存在本机。为仓库选择图片文件夹后，保存卡片时会把图片写入该文件夹。移除图片不会删除磁盘文件。','Images stay on this device. If you select a folder, saving a card also writes copies to it. Removing images does not delete disk files.')],
    [T('组件与笔记代码','Components and code'),T('UI Blocks 的组件源码保存在本机，并会包含在数据备份中。只预览你信任的代码。笔记中的代码块只保存和展示文本。','UI Blocks stores your source files on this device and includes them in data backups. Only preview code you trust. Code blocks in notes are saved and displayed as text.')],
-   [T('版本检测','Version checks'),T('网页版会读取本站版本，按配置查询 GitHub。文献、个人资料和库内内容不会随检测请求发送。','Web checks the site manifest and optionally GitHub. Your references, profile and library data are not sent with the check.')],
+   [T('版本检测','Version checks'),T('默认自动检测正式版，可在「设置 → 软件更新」关闭。网页版查询本站版本及配置的发布源。文献、个人资料和库内内容不会随检测请求发送。','Automatic checks are on by default. Disable them in Settings → Software updates. Web checks its site and the configured release source. Your references, profile and library data are not sent with the check.')],
    [T('备份与清除','Backup and removal'),T('默认开启自动备份，恢复前另存副本。网页版保存在当前浏览器。备份是含私人内容的明文 JSON。清除浏览器数据前请先导出，分享项目时请排除数据目录和备份。','Backups are on by default. A separate copy is saved before each restore. Web backups stay in your browser. Export before clearing site data. These plain JSON files contain private data. Keep backups and profiles out of shared projects.')]
   ]:[
    [T('个人空间','Personal space'),T('点击侧栏底部的头像，即可修改个人资料、检测新版本或查看帮助。','Select your avatar in the sidebar to edit your profile, check for updates or view help.')],
@@ -993,9 +993,12 @@
    [T('侧栏与仓库','Sidebar and workspaces'),T('点击 ReLethe 旁的箭头折叠侧栏，再点纸船下方的箭头展开。拖动侧栏边缘调整宽度，双击恢复默认。点击仓库旁的「…」，可以置顶、编辑、打开文件夹或移除项目。','Use the arrow next to ReLethe to collapse the sidebar and the one below the boat to expand it. Drag its edge to resize or double-click to reset it. Use the workspace menu to pin, edit, open a folder or remove a project.')]
   ];
   const list=items=>items.map(([h,p])=>'<section><h3>'+esc(h)+'</h3><p>'+esc(p)+'</p></section>').join('');
-  const currentDate='<time datetime="2026-12-28">'+T('2026 年 12 月 28 日','December 28, 2026')+'</time>';
+  const currentDate='<time datetime="2026-12-30">'+T('2026 年 12 月 30 日','December 30, 2026')+'</time>';
+  const olderDate='<time datetime="2026-12-28">'+T('2026 年 12 月 28 日','December 28, 2026')+'</time>';
   const date=privacy?T('更新于 ','Updated ')+currentDate:'<time datetime="2026-12-20">'+T('2026 年 12 月 20 日','December 20, 2026')+'</time>';
   const release=currentDate+list([
+   [T('新版本通知','Update notifications'),T('有新版本时，首页铃铛会提醒你。打开通知可查看更新，也可以稍后在「设置 → 软件更新」手动检测。','Look for updates in the home notification bell. You can also check manually in Settings → Software updates.')]
+  ])+olderDate+list([
    [T('收藏图片与配色','Favorite images and palettes'),T('编辑收藏时，点击加号、粘贴或拖入图片。打开 Design 卡片，点击「显示配色」就能把正文色值显示在标题下。','Use + to add images, or paste or drop them while editing a favorite. Open a Design card and choose Show palette to display its colors under the title.')],
    [T('书影音评论库','Reviews'),T('在「收藏」下方打开评论库。点击模块筛选，点「写评论」保存正文、图片、链接、索引标签和注释。再次点击模块可查看全部评论。','Open Reviews below Favorites. Select a category, then choose Write review to save text, images, a link, tags and notes. Select the same category again to see all reviews.')],
   ])+'<time datetime="2026-12-27">'+T('2026 年 12 月 27 日','December 27, 2026')+'</time>'+list([
@@ -1018,7 +1021,7 @@
    [T('模型选择','Model pool'),T('在「我的工作台」上方打开常用模型的开关。点击名称配置接口，再到「AI 对话」选择要用的模型。对话、大纲和教程共用这项选择。','Enable models above Workspaces and click a name to set up its connection. Pick one in AI chat for conversations, outlines and tutorials.')],
    [T('图文卡片','Images in cards'),T('正文支持粘贴图片。每个仓库可指定本地图片文件夹。索引关联的两组列表可分别滚动查看。','Paste images into your cards, set a local folder per workspace and scroll the two lists in Links independently.')],
    [T('素材知识库','Material libraries'),T('在素材库中创建知识库，可批量整理文件和参考资料。点击工作台的「参考文献」即可从本地导入文件。','Create libraries to organize files and references in bulk. Import files directly from the References tab in any workspace.')],
-   [T('版本更新','App updates'),T('在个人空间点「检测新版本」。新版就绪后，点「自动更新」刷新当前页面。','Check for updates from Personal space. Choose Update now to reload the new version from your original site.')],
+   [T('版本更新','App updates'),T('点击首页的版本通知，或在「设置 → 软件更新」点「检测新版本」。新版就绪后，点「自动更新」刷新当前页面。','Open the update in Notifications or check in Settings → Software updates. Choose Update now to reload the new version from your original site.')],
    [T('置顶与推荐','Pins and recommendations'),T('在侧栏选择仓库置顶。首页从自己的工作台里推荐近期想法，优先考虑未完成的下一步、可用时间和置顶仓库。卡片配图跟随仓库类型。','Pin workspaces in the sidebar. Recommendations use open tasks, time, pins and recent edits. Images follow the workspace type.')],
    [T('标签与检索','Tags and search'),T('打开想法，在「选择标签」里自定义彩色标签。前往「索引关联」的检索库，输入关键词或点选标签即可查找。','Choose colored tags in any idea. In Connections, search the library with keywords or select tags.')],
    [document.title,T('让流入忘川的灵感逆流而归。Lethe 是遗忘之川，在洄川的名字里，Re 表达了对遗忘的否定。','Let ideas drift back from the river of forgetfulness. In our name, Re turns the current of Lethe back towards memory.')],
@@ -1681,7 +1684,7 @@
  const models=createRiverModels({db,T,esc,icon,$,B,field,val,submit,cancel,modal,dialog,close,persist,say,paint});
  const remote=models.remote,provider=models.provider;
  function settingsPage(){
-  return title(T('设置','Settings'))+box(T('界面语言','Interface language'),segment('lang',['English','中文'],db.lang==='en'?0:1)+floating.display()+widthSettings(),'languages')+
+  return title(T('设置','Settings'))+updateCenter.settings()+box(T('界面语言','Interface language'),segment('lang',['English','中文'],db.lang==='en'?0:1)+floating.display()+widthSettings(),'languages')+
    floating.settings()+
    replies.settings()+
    box(T('模型设置','Model settings'),models.settings(),'sparkles')+
@@ -1832,12 +1835,12 @@
   refreshTools();
  }
  function notices(){
-  const result=[...replies.notices(),...calendar.reminders()];
+  const result=[...updateCenter.notices(),...replies.notices(),...calendar.reminders()];
   const pendingFiles=pending(),ideas=pool().filter(i=>!live(i.to));
   if(pendingFiles.length)result.push({id:'pending',stamp:'pending-'+pendingFiles.map(x=>x.id).sort().join('/'),title:T('有 '+pendingFiles.length+' 份素材待确认',pendingFiles.length+' files to review'),hint:T('待确认清单','To review'),icon:'inbox'});
   if(ideas.length)result.push({id:'notes',stamp:'notes-'+ideas.map(x=>x.id).sort().join('/'),title:T('有 '+ideas.length+' 条灵感待整理',ideas.length+' unassigned ideas'),hint:spaceName(-1),icon:'lightbulb'});
   const read=new Set(db.readNotifications||[]);
-  return result.map(r=>({...r,unread:!read.has(r.stamp)}));
+  return result.map(r=>({...r,unread:r.unread??!read.has(r.stamp)}));
  }
  function refreshTools(list=notices()){
   $('.switch-light').setAttribute('aria-label',T('外观','Appearance'));
@@ -1886,7 +1889,9 @@
    return true;
   }
   const list=notices();
-  db.readNotifications=list.filter(n=>!n.unread||n.id===id||id==='read').map(n=>n.stamp);
+  if(id==='release'||id==='read')updateCenter.mark();
+  if(id==='release'){closeBell(true);return updateCenter.review()}
+  db.readNotifications=list.filter(n=>n.id!=='release'&&(!n.unread||n.id===id||id==='read')).map(n=>n.stamp);
   persist();
   if(id==='read'){replies.clear();drawBell();bell.focus();return}
   closeBell();
@@ -1903,11 +1908,22 @@
  const books=createRiverNotebooks({db,visible,ids,persist,panel,dialog,T,esc,iso,icon,B,primary,mini,submit,cancel,noteDownloads,
   field,val,opts,modal,close,render,say,go,area,destPage,spaceName,empty,pictures,saveIdea,trash});
  window.addEventListener('beforeunload',e=>{if(books.hasChanges()||dirty&&dialog.querySelector('[data-mode=review-editor],[data-mode=res-editor]')){e.preventDefault();e.returnValue=true}});
- const versions=createRiverUpdates({T,esc,icon,modal,dialog,primary,B,say,paint});
+ const versions=createRiverUpdates({T,esc,icon,modal,dialog,primary,B,say,paint,
+  onCheck:(...args)=>updateCenter.report(...args),
+  prepareUpdate:async()=>{
+   if(!stored||books.hasChanges()||pendingChat.size||$('.chat-entry textarea')?.value.trim())return false;
+   return await backups.flush();
+  }});
+ const updateCenter=createRiverUpdateCenter({client:versions,T,esc,B,box,changed(){
+  updateCenter.sync(panel);
+  if(remindersBox.hidden)refreshTools();else drawBell();
+  paint();
+ }});
  const calendar=createRiverCalendar({db,panel,dialog,$,T,esc,iso,ids,icon,B,mini,field,memo,pick,val,cancel,submit,modal,close,render,go,persist,say,download});
  let reminderDay=iso();
  function tick(){
   if(document.hidden)return;
+  updateCenter.tick();
   if(current==='calendar')calendar.updateNow();
   if(reminderDay!==iso()){
    reminderDay=iso();
@@ -2089,6 +2105,8 @@
    case 'personal-back':return personalMenu(4);
    case 'product-guide':return productGuide();
    case 'version-check':return versions.check();
+   case 'version-review':return updateCenter.review();
+   case 'version-auto':return updateCenter.toggle();
    case 'version-update':return versions.update();
    case 'privacy':case 'updates':return openHelp(k);
    case 'attach':importDialog();dialog.querySelector('select').value=$('.dest select').value;$('[data-picker=notes]').click();return;
@@ -2291,5 +2309,5 @@
  resizeLayout();
  new ResizeObserver(resizeLayout).observe(root);
  capture.value=db.draft;render();
- if(stored)persist();if(!stored)say('');else{backups.start();versions.afterLoad()}
+ if(stored)persist();if(!stored)say('');else{backups.start();versions.afterLoad();updateCenter.start()}
 })();

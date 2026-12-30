@@ -11,8 +11,8 @@
 
 <p align="center">
   <strong><a href="./README.en.md">English</a></strong> &nbsp;|&nbsp; <a href="./README.md">简体中文</a>
-  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/download/v1.0.4/ReLethe-v1.0.4-Windows-x64.zip" title="Download for Windows x64">Download</a>
-  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/tag/v1.0.4" title="Read the v1.0.4 release notes">v1.0.4&nbsp;release&nbsp;notes</a>
+  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/download/v1.0.5/ReLethe-v1.0.5-Windows-x64.zip" title="Download for Windows x64">Download</a>
+  &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/releases/tag/v1.0.5" title="Read the v1.0.5 release notes">v1.0.5&nbsp;release&nbsp;notes</a>
   &emsp; <a href="https://github.com/Sy001-jpj/ReLethe-For-Inspiration-Workbench/issues" title="Report an issue">Report&nbsp;an&nbsp;issue</a>
 </p>
 
@@ -22,7 +22,7 @@
 
 You have a long to-do list and just as many ideas. The more they pile up, the harder it gets to decide where to start.
 
-ReLethe is a local-first workbench for independent creators. Whether you’re making a game, editing a video, writing a paper, or working on a novel, you can keep fleeting ideas, notes, materials, and references in one workspace. Add tags and link related items as you go.
+ReLethe is a local-first workbench for independent creators. Whether you’re making a game, editing a video, writing a paper, vibe coding an interactive product, or reviewing a book, film, or musical, keep your ideas, notes, materials, and references in one workspace. Tag related items and start with the next step on a card. If you get stuck on a color palette or prompt, revisit the examples you saved.
 
 When you come back to a project, follow those links to pick up your train of thought. An old note and a piece of research might fit together in a way you hadn’t noticed before, sparking a new idea.
 
@@ -64,6 +64,16 @@ Open **Personal space → Settings → Storage & backups**.
 The desktop and web apps store data separately. To move between them, export a full JSON backup from one and import it into the other.
 
 ## Core features
+
+### Update notifications in v1.0.5
+
+ReLethe checks for stable releases on startup and every six hours while in use. Open the bell on **Today** to review a new version or choose **Later**. Go to **Personal space → Settings → Software updates** to check manually or turn off automatic checks.
+
+On Windows, choose **Download & verify**. After verification, save your work and choose **Install & restart**. The program reopens with your local workspaces. The hosted web app reloads from the same site after you confirm.
+
+If a check times out, select **Open releases in browser**. If an in-app download fails, download the matching Windows x64 ZIP in your browser and keep it zipped. Use **Select downloaded ZIP** in the update dialog. This option requires a verified release checksum.
+
+If an older desktop version cannot connect, export a backup, quit ReLethe, and extract the entire new Windows ZIP into a fresh folder. Launch the new `ReLethe.exe` once to start using the new updater.
 
 ### Favorites in v1.0.4
 
